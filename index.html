@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!-- saved from url=(0047)file:///C:/Users/d18817/Downloads/roulette.html -->
+<html lang="ja"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>発表者ルーレット</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 700px; width: 100%; }
+  h1 {
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: #333;
+    letter-spacing: 0.05em;
+  }
+  .layout {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  .left { flex: 1; min-width: 260px; }
+  .right { width: 220px; min-width: 200px; }
+  canvas { display: block; margin: 0 auto; cursor: pointer; }
+
+  .result-box {
+    margin-top: 1rem;
+    text-align: center;
+    min-height: 70px;
+    background: #f5f4f0;
+    border-radius: 12px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .result-name { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+
+  .spin-btn {
+    display: block;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 11px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 10px;
+    background: #1a1a1a;
+    border: none;
+    color: #fff;
+    transition: background 0.15s, transform 0.1s;
+    font-family: inherit;
+    letter-spacing: 0.03em;
+  }
+  .spin-btn:hover:not(:disabled) { background: #333; }
+  .spin-btn:active:not(:disabled) { transform: scale(0.98); }
+  .spin-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .panel-label { font-size: 13px; color: #555; font-weight: 600; margin-bottom: 6px; }
+  .panel-hint { font-size: 11px; color: #999; margin-bottom: 8px; line-height: 1.6; }
+
+  textarea {
+    width: 100%;
+    height: 260px;
+    font-size: 13px;
+    font-family: inherit;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fafafa;
+    color: #1a1a1a;
+    resize: vertical;
+    line-height: 1.8;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  textarea:focus { border-color: #aaa; background: #fff; }
+  .count-badge { font-size: 12px; color: #999; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎯 発表者ルーレット</h1>
+  <div class="layout">
+    <div class="left">
+      <canvas id="wheel" width="260" height="260" onclick="spin()"></canvas>
+      <div class="result-box" id="resultBox">
+        <p style="font-size:13px;color:#aaa;">クリックかボタンでスピン</p>
+      </div>
+      <button class="spin-btn" id="spinBtn" onclick="spin()">🎰 スピン！</button>
+    </div>
+    <div class="right">
+      <div class="panel-label">対象メンバー</div>
+      <div class="panel-hint">1行に1名の名前を入力。<br>削除するだけで対象から外れます。</div>
+      <textarea id="memberInput" oninput="onTextChange()"></textarea>
+      <div class="count-badge" id="countBadge">対象: 17名</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_MEMBERS = `比屋根 駿
+堀田 高大
+小安 雄一
+森内 勇策
+田中 美穂
+松本 健
+森広 晴章
+金塚 尚樹
+増田 吉郎
+室賀 悠
+坪井 完
+村木 亮
+甲田 春樹
+荒川 大
+今井 陽介
+鈴木 伸顕
+浅井 良太`;
+
+const COLORS = [
+  "#7F77DD","#1D9E75","#D85A30","#378ADD","#D4537E",
+  "#639922","#BA7517","#E24B4A","#534AB7","#0F6E56",
+  "#993C1D","#185FA5","#993556","#3B6D11","#854F0B",
+  "#A32D2D","#5F5E5A"
+];
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const CX = 130, CY = 130, R = 118;
+
+let wheelAngle = 0;
+let spinning = false;
+let members = [];
+let winnerIdx = -1;
+
+function loadMembers() {
+  const saved = localStorage.getItem("roulette_members");
+  document.getElementById("memberInput").value = saved || DEFAULT_MEMBERS;
+  parseMembers();
+}
+
+function onTextChange() {
+  parseMembers();
+  localStorage.setItem("roulette_members", document.getElementById("memberInput").value);
+}
+
+function parseMembers() {
+  members = document.getElementById("memberInput").value.split("\n").map(s => s.trim()).filter(Boolean);
+  document.getElementById("countBadge").textContent = members.length > 0 ? `対象: ${members.length}名` : "名前を入力してください";
+  winnerIdx = -1;
+  drawWheel();
+}
+
+function drawWheel() {
+  ctx.clearRect(0, 0, 260, 260);
+  if (members.length === 0) {
+    ctx.fillStyle = "#aaa";
+    ctx.font = "13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("メンバーがいません", CX, CY + 5);
+    return;
+  }
+
+  const n = members.length;
+  const slice = (2 * Math.PI) / n;
+
+  for (let i = 0; i < n; i++) {
+    const start = wheelAngle + i * slice;
+    const end   = start + slice;
+    const isWinner = (i === winnerIdx);
+
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, isWinner ? R + 9 : R, start, end);
+    ctx.closePath();
+
+    if (isWinner) {
+      ctx.fillStyle = "#FFD700";
+    } else {
+      ctx.fillStyle = winnerIdx === -1 ? COLORS[i % COLORS.length] : COLORS[i % COLORS.length] + "66";
+    }
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = isWinner ? 3 : 1.5;
+    ctx.stroke();
+
+    const mid = start + slice / 2;
+    const labelR = n <= 6 ? R * 0.65 : R * 0.70;
+    const fontSize = n <= 8 ? 12 : n <= 12 ? 10 : 9;
+    const display = members[i].length > 6 ? members[i].slice(0, 6) + "…" : members[i];
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(mid);
+    ctx.textAlign = "right";
+    ctx.fillStyle = isWinner ? "#333" : "#fff";
+    ctx.font = `${isWinner ? "bold " : ""}${fontSize}px sans-serif`;
+    ctx.fillText(display, isWinner ? labelR + 7 : labelR, 4);
+    ctx.restore();
+  }
+
+  // 真上マーカー（小さい三角）
+  ctx.beginPath();
+  ctx.moveTo(CX, CY - R - 6);
+  ctx.lineTo(CX - 8, CY - R - 20);
+  ctx.lineTo(CX + 8, CY - R - 20);
+  ctx.closePath();
+  ctx.fillStyle = "#E24B4A";
+  ctx.fill();
+
+  // 中心円
+  ctx.beginPath();
+  ctx.arc(CX, CY, 14, 0, 2 * Math.PI);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.strokeStyle = "#ddd";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function spin() {
+  if (members.length === 0 || spinning) return;
+  spinning = true;
+  winnerIdx = -1;
+  document.getElementById("spinBtn").disabled = true;
+  document.getElementById("resultBox").innerHTML = `<p style="font-size:13px;color:#aaa;">スピン中…</p>`;
+
+  const n = members.length;
+  const slice = (2 * Math.PI) / n;
+  const winner = Math.floor(Math.random() * n);
+
+  // 当選スライスの中心を真上（-π/2）に止める
+  const tw = 2 * Math.PI;
+  const curNorm = ((wheelAngle % tw) + tw) % tw;
+  const baseTarget = (((-Math.PI / 2 - winner * slice - slice / 2) % tw) + tw) % tw;
+  let delta = baseTarget - curNorm;
+  if (delta <= 0) delta += tw;
+  delta += (5 + Math.random() * 3) * tw;
+
+  const startAngle = wheelAngle;
+  const duration = 3800;
+  const startTime = performance.now();
+  function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+
+  function frame(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    wheelAngle = startAngle + delta * easeOut(t);
+    drawWheel();
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      wheelAngle = startAngle + delta;
+      winnerIdx = winner;
+      drawWheel();
+      spinning = false;
+      document.getElementById("spinBtn").disabled = false;
+      document.getElementById("resultBox").innerHTML = `
+        <div class="result-label">次の発表者</div>
+        <div class="result-name">🎉 ${members[winner]}</div>
+      `;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+loadMembers();
+</script>
+
+
+</body></html>
