@@ -4,84 +4,112 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>似てるキャラ当てクイズ（ワンピース編）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
-:root{--bg:#0e1f3a;--card:#16294a;--card2:#1d3560;--line:#2b4677;--tx:#f3f6fb;--mut:#9fb0cc;--acc:#f5b82e;--ok:#34c38f;--ng:#e5534b;--r:14px}
+:root{--ink:#111;--paper:#fff;--gray:#e9e9e9;--mid:#777;--sh:4px 4px 0 var(--ink)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{min-height:100vh;padding:env(safe-area-inset-top) 0 40px}
-.wrap{max-width:1000px;margin:0 auto;padding:16px}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
-header h1{font-size:18px;margin:0}
-header h1 span{color:var(--acc)}
-.conn{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ng)}.dot.on{background:var(--ok)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
-h2{font-size:17px;margin:0 0 10px}
-.mut{color:var(--mut);font-size:13px}
-button{font:inherit;border:0;border-radius:12px;padding:12px 18px;background:var(--acc);color:#1a1300;font-weight:700;cursor:pointer;font-size:15px}
-button.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
-button.sm{padding:7px 12px;font-size:13px}
-button.wide{width:100%;padding:16px;font-size:17px}
-button:disabled{opacity:.4;cursor:not-allowed}
-input{font:inherit;font-size:16px;background:#0b1830;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+html,body{margin:0;color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:700;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 40px;background:var(--paper) radial-gradient(circle,#0000001c 1.2px,transparent 1.5px) 0 0/9px 9px}
+.D{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;letter-spacing:.02em}
+.wrap{max-width:1000px;margin:0 auto;padding:14px}
+header{position:relative;background:var(--ink);color:var(--paper);border:3px solid var(--ink);padding:14px 16px;margin-bottom:16px;overflow:hidden;box-shadow:var(--sh)}
+header::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#ffffff14 0 3deg,transparent 3deg 9deg);pointer-events:none}
+header h1{position:relative;margin:0;font-size:clamp(20px,4.5vw,34px);line-height:1.15}
+header h1 small{display:block;font-size:.5em;letter-spacing:.3em;margin-top:4px}
+.conn{position:absolute;right:12px;top:10px;font-size:11px;display:flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;border:2px solid #fff}.dot.on{background:#fff}
+.panel{background:var(--paper);border:3px solid var(--ink);box-shadow:var(--sh);padding:16px;margin-bottom:18px;position:relative}
+.panel>h2{margin:-16px -16px 14px;padding:8px 14px;background:var(--ink);color:var(--paper);font-size:17px}
+.mut{color:#555;font-size:13px;font-weight:500}
+button{font:inherit;font-weight:900;border:3px solid var(--ink);background:var(--ink);color:var(--paper);padding:12px 18px;font-size:15px;cursor:pointer;box-shadow:3px 3px 0 #888;transition:transform .05s}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #888}
+button.sec{background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+button.sm{padding:6px 12px;font-size:13px}
+button.wide{width:100%;padding:16px;font-size:18px}
+button:disabled{background:var(--gray);color:var(--mid);border-color:var(--mid);box-shadow:none;cursor:not-allowed}
+input{font:inherit;font-size:16px;font-weight:700;background:var(--paper);color:var(--ink);border:3px solid var(--ink);padding:10px 12px;width:100%;border-radius:0}
+input:focus{outline:3px dashed var(--ink);outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;gap:10px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--tx)}
-.chip.on{background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:700}
-.chip.done{border-color:var(--ok);color:#bff0dc}
-label.chip{cursor:pointer;user-select:none}
-label.chip input{display:none}
-.qcfg{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#122444}
-.qcfg h3{margin:0 0 8px;font-size:15px}
-.qnum{color:var(--acc);font-weight:800;margin-right:6px}
-.big{font-size:clamp(22px,4vw,36px);font-weight:800;line-height:1.35;margin:6px 0 14px}
-.who{color:var(--acc)}
+.chip{background:var(--paper);border:2px solid var(--ink);padding:5px 11px;font-size:14px;color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--paper)}
+.chip.done::before{content:"✔ "}
+label.chip{cursor:pointer;user-select:none}label.chip input{display:none}
+button.chip{box-shadow:2px 2px 0 var(--ink);font-weight:700}
+.num{display:inline-grid;place-items:center;width:1.6em;height:1.6em;background:var(--ink);color:var(--paper);border-radius:50%;margin-right:6px;font-size:.85em}
+.big{font-size:clamp(22px,4vw,34px);line-height:1.3;margin:0 0 12px}
+/* 吹き出し */
+.bubble{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:16px 20px;text-align:center;font-size:20px;margin:6px 0 22px}
+.bubble::after{content:"";position:absolute;left:44px;bottom:-18px;border:9px solid transparent;border-top:12px solid var(--ink)}
+.bubble::before{content:"";position:absolute;left:47px;bottom:-11px;border:6px solid transparent;border-top:9px solid var(--paper);z-index:1}
+.bubble .mut{display:block;margin-top:4px}
+/* 手配書 */
+.wanted{background:var(--paper);border:3px solid var(--ink);outline:2px solid var(--ink);outline-offset:-8px;padding:14px 10px;text-align:center;box-shadow:var(--sh)}
+.wanted .w{font-family:"Dela Gothic One";font-size:clamp(18px,2.4vw,26px);letter-spacing:.12em;line-height:1}
+.wanted .nm{font-size:clamp(14px,1.8vw,18px);margin:8px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:5px 0}
+.wanted .ch{font-family:"Dela Gothic One";font-size:clamp(20px,2.8vw,30px);min-height:1.4em}
+.wanted .ch.hide{color:#bbb}
+.wanted.open{background:var(--ink);color:var(--paper);outline-color:var(--paper)}
+.wanted.open .nm{border-color:var(--paper)}
+.wanted .chips{justify-content:center;margin-top:8px}
+.wanted.open .chip{background:var(--ink);color:var(--paper);border-color:var(--paper)}
+/* 選択肢 */
 .pool{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
-.pc{background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;font-weight:700;font-size:clamp(14px,2vw,20px);color:var(--tx);line-height:1.3}
-button.pc{width:100%}
-.pc small{display:block;font-size:11px;font-weight:500;color:var(--acc);margin-top:2px}
-.pc.used{opacity:.45}
-.pc.ans{border-color:var(--ok);background:#123d30}
+.pc{background:var(--paper);border:3px solid var(--ink);padding:12px 4px;text-align:center;font-size:clamp(14px,2vw,19px);color:var(--ink);line-height:1.25;box-shadow:3px 3px 0 var(--ink)}
+button.pc{width:100%;font-weight:900}
+.pc small{display:block;font-size:11px;font-weight:700;margin-top:3px}
+.pc.used{background:var(--gray);color:#888;border-color:#999;box-shadow:none}
+.pc.ans{background:var(--ink);color:var(--paper)}
 .people{display:grid;gap:8px}
-.pp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--tx);font-size:16px;text-align:left;width:100%}
-.pp.act{border-color:var(--acc);background:#3a3216}
-.pp .v{font-weight:800;color:var(--acc)}
-.pp .v.empty{color:var(--mut);font-weight:400}
-.pp.ok{border-color:var(--ok);background:#123d30}.pp.ng{border-color:var(--ng);background:#3d1616}
-.mcard{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:center}
-.mcard .nm{font-size:clamp(15px,2vw,20px);font-weight:800}
-.mcard .ch{font-size:clamp(20px,3vw,30px);font-weight:800;color:var(--ok);margin:8px 0}
-.mcard .ch.hide{color:var(--mut)}
-.mcard.open{border-color:var(--ok)}
-table{width:100%;border-collapse:collapse}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
-th{color:var(--mut);font-weight:500;font-size:13px}
+.pp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);padding:12px 14px;color:var(--ink);font-size:16px;text-align:left;width:100%;box-shadow:3px 3px 0 var(--ink);font-weight:900}
+.pp.act{background:var(--ink);color:var(--paper)}
+.pp .v{font-family:"Dela Gothic One";font-weight:400;font-size:18px}
+.pp .v.empty{font-family:inherit;font-size:13px;opacity:.6}
+.pp.ok{background:var(--ink);color:var(--paper)}
+.pp.ng .v{text-decoration:line-through 3px}
+.pp .sub{display:block;font-size:12px;font-weight:500;opacity:.8}
+.stamp{display:inline-block;border:3px solid currentColor;border-radius:50%;width:1.7em;height:1.7em;line-height:1.45em;text-align:center;font-family:"Dela Gothic One";margin-right:8px;transform:rotate(-12deg)}
+/* タイマー */
+.timer{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);border:3px solid var(--ink);text-align:center;padding:8px;margin:0 0 14px;box-shadow:var(--sh)}
+.timer b{font-family:"Dela Gothic One";font-weight:400;font-size:40px;line-height:1;display:block}
+.timer.hurry b{animation:shake .5s infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px) rotate(-2deg)}75%{transform:translateX(3px) rotate(2deg)}}
+.bigtimer{font-family:"Dela Gothic One";font-size:clamp(60px,12vw,120px);line-height:1;text-align:center;margin:6px 0}
+table{width:100%;border-collapse:collapse;border:3px solid var(--ink)}
+th,td{padding:10px 8px;border-bottom:2px solid var(--ink);text-align:left;font-size:15px}
+th{background:var(--ink);color:var(--paper);font-size:13px}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.me td{background:#3a3216}
-.rank1 td:first-child{color:var(--acc);font-weight:800}
-.qr{background:#fff;border-radius:12px;padding:10px;display:inline-block;line-height:0}
-.qr img{width:200px;height:200px;image-rendering:pixelated}
-.code{font-size:32px;font-weight:800;letter-spacing:.15em;color:var(--acc)}
-.url{word-break:break-all;font-size:13px;color:var(--mut)}
-.ok{color:var(--ok)}.ng{color:var(--ng)}
-.banner{border-radius:14px;padding:16px;text-align:center;font-size:20px;font-weight:800;margin-bottom:12px}
-.banner.ok{background:#123d30;color:#bff0dc}.banner.ng{background:#3d1616;color:#ffc9c6}.banner.wait{background:var(--card2);color:var(--tx)}
-.sticky{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+tr.me td{background:var(--gray)}
+tr.r1 td{font-size:18px;font-weight:900}
+td.rk{font-family:"Dela Gothic One";font-weight:400;white-space:nowrap}
+.champ{text-align:center;border:3px solid var(--ink);background:var(--ink);color:var(--paper);padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+.champ::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(#ffffff1a 0 4deg,transparent 4deg 10deg)}
+.champ *{position:relative}
+.champ .nm{font-family:"Dela Gothic One";font-size:clamp(28px,6vw,52px);line-height:1.1;margin:6px 0}
+.banner{border:3px solid var(--ink);padding:14px;text-align:center;font-size:20px;margin-bottom:14px;box-shadow:var(--sh);background:var(--paper)}
+.banner.inv{background:var(--ink);color:var(--paper)}
+.qr{background:#fff;border:3px solid var(--ink);padding:8px;display:inline-block;line-height:0}
+.qr img{width:170px;height:170px;image-rendering:pixelated}
+.url{word-break:break-all;font-size:13px}
+.sticky{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .foot{margin-top:24px;text-align:center}
-.foot button{background:none;color:var(--mut);font-weight:400;font-size:12px;text-decoration:underline}
+.foot button{background:none;color:#555;border:0;box-shadow:none;font-weight:500;font-size:12px;text-decoration:underline}
+.err{font-size:14px}
 @media(max-width:700px){.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.pool{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.g2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>似てるキャラ当てクイズ <span>ワンピース編</span></h1>
+    <h1 class="D">似てるキャラ当てクイズ<small>— ワンピース編 —</small></h1>
     <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">未接続</span></div>
   </header>
   <main id="app"></main>
@@ -89,21 +117,26 @@ tr.me td{background:#3a3216}
 <datalist id="charlist"></datalist>
 <script>
 'use strict';
+{
 const MEMBERS=['村中 真依','高田 了','村元 哲','高原 小由里','南山 達哉','曽根 僚平','渡辺 樹太郎','頼 慶兆','東 正典','大畑 賢太','高木 健介','宮内 龍ノ介','福山 雄介','野田 匠磨'];
 const CHARS=['ルフィ','ゾロ','ナミ','ウソップ','サンジ','チョッパー','ロビン','フランキー','ブルック','ジンベエ','シャンクス','エース','サボ','ハンコック','ミホーク','クロコダイル','ドフラミンゴ','ロー','キッド','白ひげ','黒ひげ','カイドウ','ビッグ・マム','ガープ','センゴク','赤犬','青キジ','黄猿','スモーカー','たしぎ','ビビ','バギー','エネル','レイリー','イワンコフ','ボン・クレー','コビー','ヤマト','マルコ','カタクリ','ヘルメッポ','ペローナ','モモの助','おでん','キング'];
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-const NQ=5, NPOOL=15, ND=NPOOL-NQ;
+const ROOM='akxwawfb5m';
+const ADMIN_HASH='5765e0c450afe85291cb006a8edbc71272c0f29af4725b9cba6d44913b1ea444';
+const NQ=5, NPOOL=15, ND=NPOOL-NQ, TIMER_SEC=60, GRACE_MS=1500;
 const P=new URLSearchParams(location.search);
 const BI=Math.min(+(P.get('b')||0)||0,BROKERS.length-1);
-const T=r=>'opq-dc1/v2/'+r;
+const TOP='opq-dc1/v3/'+ROOM;
 const $app=document.getElementById('app');
 document.getElementById('charlist').innerHTML=CHARS.map(c=>`<option value="${c}">`).join('');
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sec=ms=>(ms/1000).toFixed(2)+'秒';
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rid=n=>{const s='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(const x of crypto.getRandomValues(new Uint8Array(n)))o+=s[x%s.length];return o};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function setConn(on){document.getElementById('dot').className='dot'+(on?' on':'');document.getElementById('connTxt').textContent=on?'接続中':'再接続中…'}
 function connect(onConnect,onMsg){
   const c=mqtt.connect(BROKERS[BI],{clientId:'opq_'+rid(10),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:30});
@@ -112,45 +145,44 @@ function connect(onConnect,onMsg){
   c.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}onMsg(t,d)});
   return c;
 }
-function qrImg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return `<img alt="QR" src="${q.createDataURL(6,2)}">`}catch(e){return ''}}
-function joinUrl(room){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',room);if(BI)u.searchParams.set('b',BI);return u.toString()}
+function qrImg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return `<img alt="参加用QR" src="${q.createDataURL(6,2)}">`}catch(e){return ''}}
+function playUrl(){const u=new URL(location.href);u.search='';u.hash='';if(BI)u.searchParams.set('b',BI);return u.toString()}
 
 /* 採点：5人中いくつ当てたか。同数なら送信までの時間が短い順 */
 function ranking(players,subs,G){
   const rows=Object.entries(players).map(([pid,p])=>{const s=subs[pid];
-    const c=s?s.p.filter((x,i)=>x===G.answer[i]).length:0;
+    const c=s?s.p.filter((x,i)=>x>=0&&x===G.answer[i]).length:0;
     return{pid,name:p.name,c,t:s?s.ms:null}});
   rows.sort((a,b)=>b.c-a.c||(a.t??1e12)-(b.t??1e12)||a.name.localeCompare(b.name,'ja'));
   let rk=0;rows.forEach((r,i)=>{if(i===0||r.c!==rows[i-1].c||r.t!==rows[i-1].t)rk=i+1;r.rank=rk});
   return rows;
 }
-function winners(players,subs,G,i){
-  return Object.entries(subs).filter(([,s])=>s.p[i]===G.answer[i]).sort((a,b)=>a[1].ms-b[1].ms).map(([pid,s])=>({name:(players[pid]||{}).name||'?',ms:s.ms}));
-}
+const winners=(players,subs,G,i)=>Object.entries(subs).filter(([,s])=>s.p[i]===G.answer[i]).sort((a,b)=>a[1].ms-b[1].ms).map(([pid])=>(players[pid]||{}).name||'?');
 
-/* ============ トップ ============ */
-function renderTop(){
-  $app.innerHTML=`
-  <div class="card"><h2>参加する</h2>
-    <p class="mut">ホストの画面に出ている部屋コードを入力（またはQRを読み取り）</p>
-    <div class="row"><input id="code" placeholder="部屋コード（例 K7MPQ）" autocapitalize="characters" style="flex:1;min-width:180px;text-transform:uppercase"><button id="go">参加</button></div>
-  </div>
-  <div class="card"><h2>ホストとして部屋を作る</h2>
-    <p class="mut">出題者用。5人とそれぞれの正解キャラ、ハズレ10キャラ（計15の選択肢）を設定します。</p>
-    <button id="host">部屋を作る</button>
-  </div>`;
-  document.getElementById('go').onclick=()=>{const c=document.getElementById('code').value.trim().toUpperCase();if(c)location.search='?room='+encodeURIComponent(c)+(BI?'&b='+BI:'')};
-  document.getElementById('host').onclick=()=>{location.search='?host='+rid(5)+(BI?'&b='+BI:'')};
+/* ============ 管理者 ============ */
+let H,HC,HT;
+const newHost=players=>({phase:'setup',round:'',game:null,k:0,deadline:0,players:players||{},subs:{},setup:{sel:[],cfg:{},d:Array(ND).fill('')}});
+function hsave(){ls.set('opq3_admin',H)}
+function adminLogin(){
+  $app.innerHTML=`<div class="panel"><h2>管理者ページ</h2>
+    <p class="mut">合言葉を入れてください</p>
+    <form id="lf" class="row"><input id="pw" type="password" autocomplete="current-password" style="flex:1;min-width:180px"><button>入る</button></form>
+    <p class="err" id="lerr"></p></div>`;
+  document.getElementById('lf').onsubmit=async e=>{e.preventDefault();
+    if(await sha(document.getElementById('pw').value.trim())===ADMIN_HASH){ls.set('opq3_auth',ADMIN_HASH);hostInit()}
+    else document.getElementById('lerr').textContent='合言葉が違います'};
 }
-
-/* ============ ホスト ============ */
-let H,HC;
-const newHost=(room,players)=>({room,phase:'setup',round:'',game:null,k:0,players:players||{},subs:{},setup:{sel:[],cfg:{},d:Array(ND).fill('')}});
-function hsave(){ls.set('opq2_host_'+H.room,H)}
-function hostInit(room){
-  H=ls.get('opq2_host_'+room)||newHost(room);
-  HC=connect(c=>{c.subscribe(T(room)+'/in',{qos:1});hpub()},(t,m)=>hostMsg(m));
+function hostInit(){
+  H=ls.get('opq3_admin')||newHost();
+  HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});hpub()},(t,m)=>hostMsg(m));
+  clearInterval(HT);HT=setInterval(hostTick,1000);
   renderHost();
+}
+function tl(){return H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())/1000)):null}
+function hostTick(){
+  if(H.phase!=='question'||!H.deadline)return;
+  if(Date.now()>=H.deadline+GRACE_MS){H.deadline=0;H.k=0;go('reveal');return}
+  hpub();const el=document.getElementById('htl');if(el)el.textContent=mmss(tl());
 }
 function hostMsg(m){
   if(!m||typeof m.pid!=='string')return;
@@ -158,8 +190,8 @@ function hostMsg(m){
   let ch=false;
   if(name&&(!H.players[m.pid]||H.players[m.pid].name!==name)){H.players[m.pid]={name};ch=true}
   if(m.type==='answer'&&H.phase==='question'&&m.round===H.round&&H.players[m.pid]&&!H.subs[m.pid]){
-    const p=m.picks;
-    if(Array.isArray(p)&&p.length===NQ&&p.every(x=>Number.isInteger(x)&&x>=0&&x<NPOOL)&&new Set(p).size===NQ){
+    const p=m.picks,used=Array.isArray(p)?p.filter(x=>x>=0):[];
+    if(Array.isArray(p)&&p.length===NQ&&p.every(x=>Number.isInteger(x)&&x>=-1&&x<NPOOL)&&new Set(used).size===used.length){
       H.subs[m.pid]={p,ms:Math.max(0,Math.min(Math.round(+m.ms||0),3600000))};ch=true}
   }
   if(ch){hsave();hpub();renderHost()}
@@ -167,67 +199,69 @@ function hostMsg(m){
 function hpub(){
   if(!HC||!HC.connected)return;
   const ph=H.phase==='setup'?'lobby':H.phase,G=H.game;
-  const s={v:2,phase:ph,round:H.round,players:Object.entries(H.players).map(([pid,p])=>({pid,name:p.name})),answered:Object.keys(H.subs)};
+  const s={v:3,phase:ph,round:H.round,players:Object.entries(H.players).map(([pid,p])=>({pid,name:p.name})),answered:Object.keys(H.subs)};
   if(G&&ph!=='lobby'){s.members=G.members;s.pool=G.pool}
-  if(ph==='reveal'){s.k=H.k;s.answer=G.answer.slice(0,H.k);s.subs=H.subs;s.win=G.members.slice(0,H.k).map((_,i)=>winners(H.players,H.subs,G,i))}
-  if(ph==='final'){s.answer=G.answer;s.subs=H.subs;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
-  HC.publish(T(H.room)+'/state',JSON.stringify(s),{qos:1,retain:true});
+  if(ph==='question'&&H.deadline)s.tl=tl();
+  if(ph==='reveal'){s.k=H.k;s.answer=G.answer.slice(0,H.k);s.mine=Object.fromEntries(Object.entries(H.subs).map(([pid,x])=>[pid,x]))}
+  if(ph==='final'){s.answer=G.answer;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
+  HC.publish(TOP+'/state',JSON.stringify(s),{qos:1,retain:true});
 }
 function go(phase){H.phase=phase;hsave();hpub();renderHost();scrollTo(0,0)}
 
 function renderHost(){
-  const n=Object.keys(H.players).length,url=joinUrl(H.room),G=H.game;
+  const n=Object.keys(H.players).length,G=H.game,url=playUrl();
   let h='';
   if(H.phase==='setup'){
-    h=`<div class="card"><div class="row" style="align-items:flex-start;gap:18px">
+    h=`<div class="panel"><h2>参加用（みんなにこのURLを送る）</h2><div class="row" style="align-items:flex-start;gap:18px">
       <div class="qr">${qrImg(url)}</div>
-      <div style="flex:1;min-width:220px"><div class="mut">部屋コード</div><div class="code">${esc(H.room)}</div>
-      <div class="url">${esc(url)}</div>
+      <div style="flex:1;min-width:200px"><div class="url">${esc(url)}</div>
       <div class="row" style="margin-top:8px"><button class="sec sm" id="copy">URLをコピー</button></div>
-      <h2 style="margin-top:14px">参加者 ${n}人</h2>
+      <p class="mut">開くだけで参加できます（コード入力なし）</p>
+      <div class="big D" style="margin-top:10px">参加者 ${n}人</div>
       <div class="chips">${Object.values(H.players).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('')||'<span class="mut">まだいません</span>'}</div></div>
     </div></div>`+setupHtml();
   }else if(H.phase==='question'){
-    const done=Object.keys(H.subs).length;
-    h=`<div class="card"><div class="big">この5人に似てるキャラは？</div>
-      <div class="grid g5">${G.members.map(m=>`<div class="mcard"><div class="nm">${esc(m)}</div><div class="ch hide">？</div></div>`).join('')}</div>
-      <h2 style="margin-top:16px">選択肢（15）</h2>
-      <div class="pool">${G.pool.map(c=>`<div class="pc">${esc(c)}</div>`).join('')}</div></div>
-      <div class="card"><h2>回答 ${done} / ${n}人</h2><div class="chips">${Object.entries(H.players).map(([pid,p])=>`<span class="chip ${H.subs[pid]?'done':''}">${H.subs[pid]?'✓ ':''}${esc(p.name)}</span>`).join('')}</div>
-      <div class="row" style="margin-top:14px"><button id="close">締め切って答え合わせへ</button></div></div>`;
+    const done=Object.keys(H.subs).length,t=tl();
+    h=`<div class="panel"><h2>回答受付中</h2>
+      ${H.deadline?`<div class="mut" style="text-align:center">終了まで</div><div class="bigtimer" id="htl">${mmss(t)}</div>`:''}
+      <div class="big D" style="text-align:center">回答 ${done} / ${n}人</div>
+      <div class="chips">${Object.entries(H.players).map(([pid,p])=>`<span class="chip ${H.subs[pid]?'on done':''}">${esc(p.name)}</span>`).join('')}</div>
+      <div class="row" style="margin-top:16px">${H.deadline?'':`<button id="timer">⏱ 終了1分前タイマー開始</button>`}<button class="sec" id="close">今すぐ締め切る</button></div></div>
+    <div class="panel"><h2>出題中の内容（管理者だけに表示）</h2>
+      <div class="people">${G.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v">${esc(G.pool[G.answer[i]])}</span></div>`).join('')}</div></div>`;
   }else if(H.phase==='reveal'){
-    h=`<div class="card"><div class="big">答え合わせ（${H.k} / ${NQ}）</div>
-      <div class="grid g5">${G.members.map((m,i)=>{const open=i<H.k;const w=open?winners(H.players,H.subs,G,i):[];
-        return `<div class="mcard ${open?'open':''}"><div class="nm">${esc(m)}</div><div class="ch ${open?'':'hide'}">${open?esc(G.pool[G.answer[i]]):'？'}</div>
-        ${open?`<div class="mut">当たった人 ${w.length}人</div><div class="chips" style="justify-content:center;margin-top:6px">${w.map(x=>`<span class="chip done">${esc(x.name)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>
-      <div class="row">${H.k<NQ?`<button id="next">${H.k===0?'1人目を発表':'次の人を発表'}</button>`:'<button id="fin">最終結果へ</button>'}</div>`;
+    h=`<div class="panel"><h2>答え合わせ（${H.k} / ${NQ}）</h2>
+      <div class="grid g5">${G.members.map((m,i)=>{const open=i<H.k,w=open?winners(H.players,H.subs,G,i):[];
+        return `<div class="wanted ${open?'open':''}"><div class="w">WANTED</div><div class="nm">${esc(m)}</div><div class="ch ${open?'':'hide'}">${open?esc(G.pool[G.answer[i]]):'？'}</div>
+        ${open?`<div class="mut" style="color:inherit">${w.length}人正解</div><div class="chips">${w.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>
+      <div class="row">${H.k<NQ?`<button id="next">${H.k===0?'1人目を発表':'次の人を発表'}</button>`:'<button id="fin">🏴‍☠️ 全員にランキングを公開</button>'}</div>
+      ${H.k>=NQ?'<p class="mut">押すと参加者全員の画面にランキングが出ます</p>':''}`;
   }else if(H.phase==='final'){
     h=finalHtml(ranking(H.players,H.subs,G),G.members,G.pool,G.answer,G.members.map((_,i)=>winners(H.players,H.subs,G,i)),null)+
-      `<div class="row"><button class="sec" id="again">新しい部屋でもう一度</button></div>`;
+      `<div class="row"><button class="sec" id="again">新しいゲームを準備（参加者はそのまま）</button></div>`;
   }
-  h+=`<div class="foot"><button id="reset">この部屋をリセット（設定・回答を消去）</button></div>`;
+  h+=`<div class="foot"><button id="reset">リセット（設定・回答を消去）</button>　<button id="logout">ログアウト</button></div>`;
   $app.innerHTML=h;
   bindHost();
 }
 function setupHtml(){
   const S=H.setup;
-  return `<div class="card"><h2>① 出題する5人を選ぶ <span class="mut">（${S.sel.length}/${NQ}）</span></h2>
+  return `<div class="panel"><h2>① 出題する5人を選ぶ（${S.sel.length}/${NQ}）</h2>
     <div class="chips">${MEMBERS.map(m=>`<label class="chip ${S.sel.includes(m)?'on':''}"><input type="checkbox" data-m="${esc(m)}" ${S.sel.includes(m)?'checked':''}>${esc(m)}</label>`).join('')}</div></div>
-  <div class="card"><h2>② 5人それぞれの正解キャラ</h2>
-    <p class="mut">候補から選ぶか自由入力。</p>
-    ${S.sel.length?`<div class="grid g2">${S.sel.map((m,i)=>`<div><div class="mut"><span class="qnum">${i+1}</span>${esc(m)}</div><input list="charlist" data-c="${esc(m)}" value="${esc(S.cfg[m]||'')}" placeholder="例 ゾロ"></div>`).join('')}</div>`:'<p class="mut">先に①で5人選んでください</p>'}
+  <div class="panel"><h2>② 5人それぞれの正解キャラ</h2>
+    ${S.sel.length?`<div class="grid g2">${S.sel.map((m,i)=>`<div><div><span class="num">${i+1}</span>${esc(m)}</div><input list="charlist" data-c="${esc(m)}" value="${esc(S.cfg[m]||'')}" placeholder="例 ゾロ"></div>`).join('')}</div>`:'<p class="mut">先に①で5人選んでください</p>'}
   </div>
-  <div class="card"><h2>③ ハズレのキャラ（${ND}個）</h2>
+  <div class="panel"><h2>③ ハズレのキャラ（${ND}個）</h2>
     <p class="mut">正解5＋ハズレ${ND}＝${NPOOL}個が選択肢になります（並びは開始時にシャッフル）。</p>
     <div class="grid g2">${S.d.map((d,j)=>`<input list="charlist" data-d="${j}" value="${esc(d)}" placeholder="ハズレ${j+1}">`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="sec sm" id="auto">ハズレをおまかせで埋める</button></div>
+    <div class="row" style="margin-top:10px"><button class="sec sm" id="auto">空欄をおまかせで埋める</button></div>
   </div>
-  <div class="card"><h2>④ スタート</h2><p class="mut" id="err"></p>
+  <div class="panel"><h2>④ 出航！</h2><p class="err" id="err"></p>
     <button id="start">クイズ開始</button></div>`;
 }
 function bindHost(){
   const b=id=>document.getElementById(id),S=H.setup;
-  if(b('copy'))b('copy').onclick=()=>{navigator.clipboard?.writeText(joinUrl(H.room));b('copy').textContent='コピーしました'};
+  if(b('copy'))b('copy').onclick=()=>{navigator.clipboard?.writeText(playUrl());b('copy').textContent='コピーしました'};
   $app.querySelectorAll('input[data-m]').forEach(el=>el.onchange=()=>{const m=el.dataset.m;
     if(el.checked){if(S.sel.length>=NQ){el.checked=false;return}S.sel.push(m)}else S.sel=S.sel.filter(x=>x!==m);hsave();renderHost()});
   $app.querySelectorAll('input[data-c]').forEach(el=>el.oninput=()=>{S.cfg[el.dataset.c]=el.value;hsave()});
@@ -242,108 +276,120 @@ function bindHost(){
     if(ds.some(x=>!x))err.push('ハズレに空欄があります');
     const all=[...cor,...ds].filter(Boolean);if(new Set(all).size!==all.length)err.push('15個の中に同じキャラが重複しています');
     if(!Object.keys(H.players).length)err.push('参加者がまだいません');
-    if(err.length){b('err').innerHTML=err.map(esc).join('<br>');b('err').className='ng';return}
+    if(err.length){b('err').innerHTML=err.map(esc).join('<br>');return}
     const pool=shuffle([...cor,...ds]);
     H.game={members:S.sel.slice(),pool,answer:cor.map(c=>pool.indexOf(c))};
-    H.round=rid(6);H.subs={};H.k=0;go('question')};
-  if(b('close'))b('close').onclick=()=>{H.k=0;go('reveal')};
+    H.round=rid(6);H.subs={};H.k=0;H.deadline=0;go('question')};
+  if(b('timer'))b('timer').onclick=()=>{H.deadline=Date.now()+TIMER_SEC*1000;hsave();hpub();renderHost()};
+  if(b('close'))b('close').onclick=()=>{H.deadline=0;H.k=0;go('reveal')};
   if(b('next'))b('next').onclick=()=>{H.k++;hsave();hpub();renderHost()};
   if(b('fin'))b('fin').onclick=()=>go('final');
-  if(b('again'))b('again').onclick=()=>{location.search='?host='+rid(5)+(BI?'&b='+BI:'')};
-  b('reset').onclick=()=>{if(!confirm('設定と回答をすべて消してやり直しますか？'))return;H=newHost(H.room,H.players);hsave();hpub();renderHost()};
+  if(b('again'))b('again').onclick=()=>{H=newHost(H.players);go('setup')};
+  b('reset').onclick=()=>{if(!confirm('設定と回答をすべて消してやり直しますか？'))return;H=newHost(H.players);go('setup')};
+  b('logout').onclick=()=>{ls.set('opq3_auth',null);location.reload()};
 }
 
 /* ============ 共通表示 ============ */
 function finalHtml(rows,members,pool,answer,win,me){
   const top=rows[0];
-  return `<div class="card"><div class="mut">最終結果</div>
-    <div class="big">🏆 優勝 <span class="who">${top?esc(top.name):'-'}</span>${top?` さん（${top.c}/${NQ}人正解）`:''}</div>
+  return `${top?`<div class="champ"><div>優勝</div><div class="nm">${esc(top.name)}</div><div>${top.c}/${NQ}人正解・${top.t==null?'-':sec(top.t)}</div></div>`:''}
+  <div class="panel"><h2>ランキング</h2>
     <table><tr><th>順位</th><th>名前</th><th style="text-align:right">正解</th><th style="text-align:right">回答タイム</th></tr>
-    ${rows.map(r=>`<tr class="${r.pid===me?'me':''} ${r.rank===1?'rank1':''}"><td>${r.rank}位</td><td>${esc(r.name)}</td><td class="n">${r.c}/${NQ}</td><td class="n">${r.t==null?'未回答':sec(r.t)}</td></tr>`).join('')}</table>
+    ${rows.map(r=>`<tr class="${r.pid===me?'me':''} ${r.rank===1?'r1':''}"><td class="rk">${r.rank}位</td><td>${esc(r.name)}</td><td class="n">${r.c}/${NQ}</td><td class="n">${r.t==null?'未回答':sec(r.t)}</td></tr>`).join('')}</table>
     <p class="mut" style="margin-top:8px">同点は回答を送信するまでの時間が短い人が上位</p></div>
-  <div class="card"><h2>答え合わせ：誰が当たった？</h2>
-    ${members.map((m,i)=>`<div class="qcfg"><h3>${esc(m)} → <span class="ok">${esc(pool[answer[i]])}</span>　<span class="mut">${win[i].length}人正解</span></h3>
-      <div class="chips">${win[i].length?win[i].map(w=>`<span class="chip done">${esc(w.name)}</span>`).join(''):'<span class="mut">正解者なし</span>'}</div></div>`).join('')}</div>`;
+  <div class="panel"><h2>誰が当たった？</h2>
+    <div class="grid g5">${members.map((m,i)=>`<div class="wanted open"><div class="w">WANTED</div><div class="nm">${esc(m)}</div><div class="ch">${esc(pool[answer[i]])}</div>
+      <div class="mut" style="color:inherit">${win[i].length}人正解</div><div class="chips">${win[i].map(w=>`<span class="chip">${esc(w)}</span>`).join('')}</div></div>`).join('')}</div></div>`;
 }
 
-/* ============ プレイヤー ============ */
-let PS={room:'',pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0},PC;
-function playerInit(room){
-  PS.room=room;
-  const sv=ls.get('opq2_p_'+room)||{};
+/* ============ 参加者 ============ */
+let PS={pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0,tl:null,tlAt:0},PC,PT;
+function playerInit(){
+  const sv=ls.get('opq3_p')||{};
   PS.pid=sv.pid||rid(12);PS.name=sv.name||'';PS.round=sv.round||'';PS.draft=sv.draft||[];PS.sent=sv.sent||null;
   psave();
-  PC=connect(c=>{c.subscribe(T(room)+'/state',{qos:1});if(PS.name)sendJoin(true)},(t,m)=>{PS.st=m;onState()});
+  PC=connect(c=>{c.subscribe(TOP+'/state',{qos:1});if(PS.name)sendJoin(true)},(t,m)=>{PS.st=m;onState()});
+  PT=setInterval(tickTimer,250);
   renderPlayer();
 }
-function psave(){ls.set('opq2_p_'+PS.room,{pid:PS.pid,name:PS.name,round:PS.round,draft:PS.draft,sent:PS.sent})}
+function psave(){ls.set('opq3_p',{pid:PS.pid,name:PS.name,round:PS.round,draft:PS.draft,sent:PS.sent})}
 function sendJoin(force){const now=Date.now();if(!force&&now-PS.lastJoin<3000)return;PS.lastJoin=now;
-  PC.publish(T(PS.room)+'/in',JSON.stringify({type:'join',pid:PS.pid,name:PS.name}),{qos:1})}
+  PC.publish(TOP+'/in',JSON.stringify({type:'join',pid:PS.pid,name:PS.name}),{qos:1})}
+function remain(){return PS.tl==null?null:Math.max(0,PS.tl-(performance.now()-PS.tlAt)/1000)}
+function tickTimer(){
+  const s=PS.st;if(!s||s.phase!=='question'||PS.tl==null)return;
+  const r=remain(),el=document.getElementById('ptl');
+  if(el){el.querySelector('b').textContent=mmss(Math.ceil(r));el.className='timer'+(r<=10?' hurry':'')}
+  if(r<=0.6&&!PS.sent&&PS.draft.some(x=>x!=null))submit(true);
+}
 function onState(){
   const s=PS.st;if(!s)return;
   if(PS.name&&!(s.players||[]).some(p=>p.pid===PS.pid))sendJoin(false);
-  if(s.round!==PS.round){PS.round=s.round;PS.draft=Array(NQ).fill(null);PS.sent=null;PS.act=0;psave()}
+  if(s.round!==PS.round){PS.round=s.round;PS.draft=Array(NQ).fill(null);PS.sent=null;PS.act=0;PS.start=0;psave()}
   if(s.phase==='question'&&!PS.start)PS.start=performance.now();
-  if(s.phase!=='question'&&s.phase!=='lobby'&&PS.sent==null&&s.subs&&s.subs[PS.pid])PS.sent=s.subs[PS.pid];
-  if(s.phase==='question'&&document.querySelector('[data-pk]')){updatePick();return}
+  if(s.phase==='question'&&s.tl!=null){PS.tl=s.tl;PS.tlAt=performance.now()}else if(s.phase!=='question')PS.tl=null;
+  if(s.phase==='question'&&!PS.sent&&document.querySelector('[data-pk]')){
+    if(!document.getElementById('ptl')&&PS.tl!=null)updatePick();
+    return}
+  renderPlayer();
+}
+function submit(auto){
+  const s=PS.st;if(PS.sent||!s||s.phase!=='question')return;
+  if(!auto&&PS.draft.some(x=>x==null))return;
+  const picks=PS.draft.map(x=>x==null?-1:x),ms=Math.round(performance.now()-PS.start);
+  PS.sent={p:picks,ms};psave();
+  PC.publish(TOP+'/in',JSON.stringify({type:'answer',pid:PS.pid,name:PS.name,round:s.round,picks,ms}),{qos:1});
   renderPlayer();
 }
 function nameScreen(){
-  $app.innerHTML=`<div class="card"><h2>あなたの名前を選んでください</h2><p class="mut">部屋 ${esc(PS.room)}</p>
-    <div class="chips">${MEMBERS.map(m=>`<button class="chip" data-n="${esc(m)}" style="font-weight:500">${esc(m)}</button>`).join('')}</div>
+  $app.innerHTML=`<div class="bubble">乗組員の名前を選んでくれ！<span class="mut">あなたは誰？</span></div>
+    <div class="panel"><h2>名前を選ぶ</h2>
+    <div class="chips">${MEMBERS.map(m=>`<button class="chip" data-n="${esc(m)}">${esc(m)}</button>`).join('')}</div>
     <p class="mut" style="margin-top:14px">リストにない場合</p>
-    <div class="row"><input id="nm" maxlength="20" placeholder="名前を入力" style="flex:1;min-width:160px"><button id="nmok">参加</button></div></div>`;
+    <div class="row"><input id="nm" maxlength="20" placeholder="名前を入力" style="flex:1;min-width:160px"><button id="nmok">乗船</button></div></div>`;
   const set=n=>{n=n.trim().slice(0,20);if(!n)return;PS.name=n;psave();if(PC.connected)sendJoin(true);renderPlayer()};
   $app.querySelectorAll('[data-n]').forEach(el=>el.onclick=()=>set(el.dataset.n));
   document.getElementById('nmok').onclick=()=>set(document.getElementById('nm').value);
 }
+const timerHtml=()=>{const r=remain();return r==null?'':`<div class="timer ${r<=10?'hurry':''}" id="ptl">終了まで<b>${mmss(Math.ceil(r))}</b></div>`};
 function pickHtml(s){
-  const d=PS.draft,full=d.every(x=>x!=null);
-  return `<div class="card"><div class="big" style="font-size:22px">5人に似てるキャラを当てはめよう</div>
-    <p class="mut">人をタップ → キャラをタップ。同じキャラは1人にしか使えません。</p>
-    <div class="people">${s.members.map((m,i)=>`<button class="pp ${i===PS.act?'act':''}" data-pp="${i}"><span>${esc(m)}</span><span class="v ${d[i]==null?'empty':''}">${d[i]==null?'未選択':esc(s.pool[d[i]])}</span></button>`).join('')}</div></div>
-  <div class="card"><h2>「<span class="who">${esc(s.members[PS.act])}</span>」に似てるのは？</h2>
+  const d=PS.draft,left=d.filter(x=>x==null).length;
+  return timerHtml()+`<div class="bubble">この5人に似てるキャラは誰だ！？<span class="mut">人をタップ → キャラをタップ（同じキャラは1人だけ）</span></div>
+    <div class="panel"><h2>5人</h2><div class="people">${s.members.map((m,i)=>`<button class="pp ${i===PS.act?'act':''}" data-pp="${i}"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${d[i]==null?'empty':''}">${d[i]==null?'未選択':esc(s.pool[d[i]])}</span></button>`).join('')}</div></div>
+    <div class="panel"><h2>「${esc(s.members[PS.act])}」に似てるのは？</h2>
     <div class="pool">${s.pool.map((c,j)=>{const u=d.indexOf(j);return `<button class="pc ${u>=0&&u!==PS.act?'used':''} ${u===PS.act?'ans':''}" data-pk="${j}">${esc(c)}${u>=0?`<small>${esc(s.members[u])}</small>`:''}</button>`}).join('')}</div></div>
-  <div class="sticky"><button class="wide" id="send" ${full?'':'disabled'}>${full?'この内容で送信':`あと${d.filter(x=>x==null).length}人`}</button></div>`;
+    <div class="sticky"><button class="wide" id="send" ${left?'disabled':''}>${left?`あと${left}人`:'この内容で送信！'}</button></div>`;
 }
 function updatePick(){const y=scrollY;$app.innerHTML=head()+pickHtml(PS.st);bindPick();scrollTo(0,y)}
 function bindPick(){
-  const s=PS.st;
   $app.querySelectorAll('[data-pp]').forEach(el=>el.onclick=()=>{PS.act=+el.dataset.pp;updatePick()});
-  $app.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const j=+el.dataset.pk,d=PS.draft;
-    const u=d.indexOf(j);
+  $app.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const j=+el.dataset.pk,d=PS.draft,u=d.indexOf(j);
     if(u===PS.act)d[PS.act]=null;else{if(u>=0)d[u]=null;d[PS.act]=j;
       const nx=[...Array(NQ).keys()].map(k=>(PS.act+1+k)%NQ).find(k=>d[k]==null);if(nx!=null)PS.act=nx}
     psave();updatePick()});
-  document.getElementById('send').onclick=()=>{
-    if(PS.draft.some(x=>x==null))return;
-    const ms=Math.round(performance.now()-PS.start);
-    PS.sent={p:PS.draft.slice(),ms};psave();
-    PC.publish(T(PS.room)+'/in',JSON.stringify({type:'answer',pid:PS.pid,name:PS.name,round:s.round,picks:PS.draft,ms}),{qos:1});
-    renderPlayer()};
+  document.getElementById('send').onclick=()=>submit(false);
 }
-const head=()=>`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="chip on">${esc(PS.name)}</span><span class="mut">部屋 ${esc(PS.room)}</span></div>`;
+const head=()=>`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="chip on">${esc(PS.name)}</span></div>`;
 function renderPlayer(){
   if(!PS.name)return nameScreen();
   const s=PS.st;let h=head();
-  if(!s){h+=`<div class="banner wait">ホストに接続中…</div><p class="mut">部屋コードが合っているか確認してください。</p>`}
-  else if(s.phase==='lobby'){
-    const joined=(s.players||[]).some(p=>p.pid===PS.pid);
-    h+=`<div class="banner wait">${joined?'参加しました！ 開始を待っています':'参加登録中…'}</div>
-      <div class="card"><h2>参加者 ${(s.players||[]).length}人</h2><div class="chips">${(s.players||[]).map(p=>`<span class="chip ${p.pid===PS.pid?'on':''}">${esc(p.name)}</span>`).join('')}</div></div>
+  if(!s||s.phase==='lobby'){
+    const joined=s&&(s.players||[]).some(p=>p.pid===PS.pid);
+    h+=`<div class="bubble">${joined?'乗船完了！ 出航を待て！':'出題者の準備を待っています…'}</div>
+      ${s?`<div class="panel"><h2>乗組員 ${(s.players||[]).length}人</h2><div class="chips">${(s.players||[]).map(p=>`<span class="chip ${p.pid===PS.pid?'on':''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
       <div class="foot"><button id="rename">名前を変える</button></div>`;
   }else if(s.phase==='question'&&!PS.sent){$app.innerHTML=h+pickHtml(s);bindPick();return}
   else if(s.phase==='question'){
     const ok=(s.answered||[]).includes(PS.pid);
-    h+=`<div class="banner wait">${ok?'回答を受け付けました':'送信中…'}（${sec(PS.sent.ms)}）<div class="mut" style="font-weight:400;margin-top:4px">答え合わせを待っています</div></div>
-      <div class="card"><div class="people">${s.members.map((m,i)=>`<div class="pp"><span>${esc(m)}</span><span class="v">${esc(s.pool[PS.sent.p[i]])}</span></div>`).join('')}</div></div>`;
+    h+=timerHtml()+`<div class="banner inv">${ok?'回答を受け付けた！':'送信中…'}（${sec(PS.sent.ms)}）<div class="mut" style="color:inherit;margin-top:4px">答え合わせを待て</div></div>
+      <div class="panel"><h2>あなたの回答</h2><div class="people">${s.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${PS.sent.p[i]<0?'empty':''}">${PS.sent.p[i]<0?'未選択':esc(s.pool[PS.sent.p[i]])}</span></div>`).join('')}</div></div>`;
   }else if(s.phase==='reveal'||s.phase==='final'){
-    const my=PS.sent,ans=s.answer||[];
+    const my=PS.sent||(s.mine&&s.mine[PS.pid])||null,ans=s.answer||[];
     if(s.phase==='final'){const me=(s.ranking||[]).find(r=>r.pid===PS.pid);
-      if(me)h+=`<div class="banner ${me.c?'ok':'ng'}">あなたは ${me.rank}位（${me.c}/${NQ}人正解）</div>`}
-    h+=`<div class="card"><h2>答え合わせ</h2><div class="people">${s.members.map((m,i)=>{const open=i<ans.length;const mine=my?s.pool[my.p[i]]:'未回答';
-      const cls=open?(my&&my.p[i]===ans[i]?'ok':'ng'):'';
-      return `<div class="pp ${cls}"><span>${esc(m)}<br><span class="mut">あなた：${esc(mine)}</span></span><span class="v">${open?(cls==='ok'?'○ ':'× ')+esc(s.pool[ans[i]]):'？'}</span></div>`}).join('')}</div></div>`;
+      if(me)h+=`<div class="banner inv D" style="font-size:24px">あなたは ${me.rank}位！（${me.c}/${NQ}人正解）</div>`}
+    else h+=`<div class="bubble">答え合わせだ！<span class="mut">ランキングは最後に発表</span></div>`;
+    h+=`<div class="panel"><h2>答え合わせ</h2><div class="people">${s.members.map((m,i)=>{const open=i<ans.length,pi=my?my.p[i]:-1,mine=pi>=0?s.pool[pi]:(my?'未選択':'未回答'),hit=open&&pi===ans[i];
+      return `<div class="pp ${open?(hit?'ok':'ng'):''}"><span>${open?`<span class="stamp">${hit?'○':'×'}</span>`:`<span class="num">${i+1}</span>`}${esc(m)}<span class="sub">あなた：${esc(mine)}</span></span><span class="v">${open?esc(s.pool[ans[i]]):'？'}</span></div>`}).join('')}</div></div>`;
     if(s.phase==='final')h+=finalHtml(s.ranking||[],s.members,s.pool,ans,s.win||[],PS.pid);
   }
   $app.innerHTML=h;
@@ -351,11 +397,10 @@ function renderPlayer(){
 }
 
 /* ============ 起動 ============ */
-const clean=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
-if(typeof mqtt==='undefined'){$app.innerHTML='<div class="card ng">通信ライブラリを読み込めませんでした。ネットワークを確認して再読み込みしてください。</div>'}
-else if(P.get('host')){hostInit(clean(P.get('host')))}
-else if(P.get('room')){playerInit(clean(P.get('room')))}
-else{document.getElementById('connTxt').textContent='—';renderTop()}
+if(typeof mqtt==='undefined'){$app.innerHTML='<div class="panel">通信ライブラリを読み込めませんでした。ネットワークを確認して再読み込みしてください。</div>'}
+else if(P.has('admin')){ls.get('opq3_auth')===ADMIN_HASH?hostInit():adminLogin()}
+else playerInit();
+}
 </script>
 </body>
 </html>
