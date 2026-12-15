@@ -171,7 +171,7 @@ function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();f
 function shrinkBig(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
   const M=1600,w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,M/w),c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);const x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.8))};im.src=fr.result};fr.readAsDataURL(file)})}
-const CH_SIZE=90000;
+const CH_SIZE=30000;
 function setConn(on){document.getElementById('dot').className='dot'+(on?' on':'');document.getElementById('connTxt').textContent=on?'接続中':'再接続中…'}
 function connect(onConnect,onMsg){
   const c=mqtt.connect(BROKERS[BI],{clientId:'opq_'+rid(10),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:30});
@@ -211,7 +211,11 @@ function adminLogin(){
 function hostInit(){
   H=ls.get('opq4_admin')||newHost();
   for(const k in H.players)if(H.players[k].name===MC){delete H.players[k];delete H.subs[k]}
-  HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});hpub();hpubImg();hpubLast()},(t,m)=>hostMsg(m));
+  HC=connect(c=>{c.subscribe([TOP+'/in',TOP+'/img/+',TOP+'/last/m',TOP+'/last/c/+'],{qos:1});hpub();hpubImg();hpubLast()},(t,m)=>{
+    if(t.includes('/img/')){if(m&&typeof m.c==='string'){if(okImg(m.d))HD.echo[m.c]=1;else delete HD.echo[m.c];diag()}return}
+    if(t.endsWith('/last/m')){HD.lastN=+m.n||0;HD.lastId=m.id;diag();return}
+    if(t.includes('/last/c/')){if(m&&m.id){(HD.lastC[m.id]=HD.lastC[m.id]||{})[m.i]=1}diag();return}
+    hostMsg(m)});
   clearInterval(HT);HT=setInterval(hostTick,1000);
   renderHost();
 }
@@ -240,18 +244,25 @@ function hpub(){
   const s={v:4,phase:ph,round:H.round,players:Object.entries(H.players).map(([pid,p])=>({pid,name:p.name})),answered:Object.keys(H.subs)};
   if(G&&ph!=='lobby'){s.members=G.members;s.pool=G.pool}
   if(ph==='question'&&H.deadline)s.tl=tl();
+  if(G)s.ic=CHARS.filter(c=>okImg((H.setup.img||{})[c])).length;
   if(ph==='reveal'){s.k=H.k;s.answer=G.answer.slice(0,H.k);s.mine=H.subs}
   if(ph==='final'||ph==='last'){s.answer=G.answer;s.mine=H.subs;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
   HC.publish(TOP+'/state',JSON.stringify(s),{qos:1,retain:true});
 }
+const HD={sent:0,fail:0,err:'',echo:{},lastN:0,lastId:'',lastC:{}};
+const pubCb=e=>{if(e){HD.fail++;HD.err=String(e.message||e)}else HD.sent++;diag()};
+function diagTxt(){const S=H.setup||{},img=S.img||{},want=CHARS.filter(c=>okImg(img[c])).length,got=CHARS.filter(c=>HD.echo[c]).length,lc=Object.keys(HD.lastC[HD.lastId]||{}).length,L=ls.get('opq4_last');
+  return `通信：${HC&&HC.connected?'接続中':'未接続'}／キャラ画像 サーバー確認 ${got}/${want}枚${L?`／次ページ画像 ${HD.lastN?lc+'/'+HD.lastN:'未確認'}`:''}${HD.fail?`／送信失敗 ${HD.fail}件（${esc(HD.err)}）`:''}`}
+function diag(){const el=document.getElementById('diag');if(el)el.innerHTML=diagTxt()}
+const diagHtml=()=>`<div class="mut" id="diag" style="border:2px dashed var(--ink);padding:8px;margin-top:10px">${diagTxt()}</div><button class="sec sm" id="resend" style="margin-top:8px">画像を再送信</button>`;
 function hpubImg(only){if(!HC||!HC.connected)return;const S=H.setup;S.img=S.img||{};
   if(H.game)H.game.img=H.game.pool.map(c=>S.img[c]||null);
   if(!only)HC.publish(TOP+'/img','',{qos:1,retain:true});
-  CHARS.forEach((c,j)=>{if(only&&only!==c)return;HC.publish(TOP+'/img/'+j,JSON.stringify({c,d:okImg(S.img[c])}),{qos:1,retain:true})})}
+  CHARS.forEach((c,j)=>{if(only&&only!==c)return;HC.publish(TOP+'/img/'+j,JSON.stringify({c,d:okImg(S.img[c])}),{qos:1,retain:true},pubCb)})}
 function hpubLast(){if(!HC||!HC.connected)return;const L=ls.get('opq4_last');if(!L||!okImg(L.data))return;
   const n=Math.ceil(L.data.length/CH_SIZE);
-  for(let i=0;i<n;i++)HC.publish(TOP+'/last/c/'+i,JSON.stringify({id:L.id,i,d:L.data.slice(i*CH_SIZE,(i+1)*CH_SIZE)}),{qos:1,retain:true});
-  HC.publish(TOP+'/last/m',JSON.stringify({id:L.id,n}),{qos:1,retain:true})}
+  for(let i=0;i<n;i++)HC.publish(TOP+'/last/c/'+i,JSON.stringify({id:L.id,i,d:L.data.slice(i*CH_SIZE,(i+1)*CH_SIZE)}),{qos:1,retain:true},pubCb);
+  HC.publish(TOP+'/last/m',JSON.stringify({id:L.id,n}),{qos:1,retain:true},pubCb)}
 function go(phase){H.phase=phase;hsave();hpub();renderHost();scrollTo(0,0)}
 
 function renderHost(){
@@ -275,7 +286,7 @@ function renderHost(){
       <div class="chips">${Object.entries(H.subs).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(([pid,x])=>`<span class="chip on">${esc((H.players[pid]||{}).name||'?')} <small>${sec(x.ms)}</small></span>`).join('')||'<span class="mut">まだいません</span>'}</div>
       <h3 style="margin:14px 0 6px">… まだ（${n-done}人）</h3>
       <div class="chips">${Object.entries(H.players).filter(([pid])=>!H.subs[pid]).map(([,p])=>`<span class="chip">${esc(p.name)}</span>`).join('')||'<span class="mut">全員回答済み！</span>'}</div>
-      <div class="row" style="margin-top:16px">${H.deadline?'':`<button id="timer">⏱ 終了1分前タイマー開始</button>`}<button class="sec" id="close">今すぐ締め切る</button></div></div>
+      <div class="row" style="margin-top:16px">${H.deadline?'':`<button id="timer">⏱ 終了1分前タイマー開始</button>`}<button class="sec" id="close">今すぐ締め切る</button></div>${diagHtml()}</div>
     <div class="panel"><h2>正解（管理者だけに表示）</h2>
       <div class="people">${G.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v">${imgTag(G.img[G.answer[i]])}${esc(G.pool[G.answer[i]])}</span></div>`).join('')}</div></div>`;
   }else if(H.phase==='reveal'){
@@ -310,7 +321,7 @@ function setupHtml(){
     <p class="mut" style="margin-top:10px">余るキャラ：${CHARS.filter(c=>!used.has(c)).map(esc).join('・')}</p></div>
   <div class="panel"><h2>② クイズ開始</h2>
     <p class="mut">参加者がいなくても開始できます。あとから入った人もそのまま回答できます。</p>
-    <button class="wide" id="start">クイズ開始（出題する）</button><p class="err" id="err"></p></div>
+    <button class="wide" id="start">クイズ開始（出題する）</button><p class="err" id="err"></p>${diagHtml()}</div>
   <div class="panel"><h2>③ キャラ画像（${CHARS.length}キャラ・任意）</h2>
     <p class="mut">枠をタップして画像を選ぶ。画像はこの端末と本番の通信だけで使い、サイトには保存しません。</p>
     <div class="grid g4">${CHARS.map(c=>`<div class="slot"><label class="ip">${okImg(S.img[c])?imgTag(S.img[c]):'画像'}<input type="file" accept="image/*" data-ik="${esc(c)}"></label><span>${esc(c)}</span></div>`).join('')}</div></div>
@@ -332,6 +343,7 @@ function bindHost(){
     if(answer.some(x=>x<0)){b('err').textContent='正解データに不明なキャラがあります';return}
     H.game={members:F.members.slice(),pool:CHARS.slice(),img:CHARS.map(c=>S.img[c]||null),answer};
     H.round=rid(6);H.subs={};H.k=0;H.deadline=0;go('question');hpubImg()};
+  if(b('resend'))b('resend').onclick=()=>{HD.fail=0;HD.err='';hpubImg();hpubLast();diag()};
   if(b('timer'))b('timer').onclick=()=>{H.deadline=Date.now()+TIMER_SEC*1000;hsave();hpub();renderHost()};
   if(b('close'))b('close').onclick=()=>{H.deadline=0;H.k=0;go('reveal')};
   if(b('next'))b('next').onclick=()=>{H.k++;hsave();hpub();renderHost()};
@@ -418,7 +430,7 @@ function nameScreen(){
 }
 const timerHtml=()=>{const r=remain();return r==null?'':`<div class="timer ${r<=10?'hurry':''}" id="ptl">終了まで<b>${mmss(Math.ceil(r))}</b></div>`};
 const cntTxt=s=>{const n=(s.players||[]).length,a=(s.answered||[]).length;return `${n}人中 <b>${a}人</b> 回答済み`};
-const cntHtml=s=>`<div class="banner" id="acnt" style="font-size:17px;padding:10px">${cntTxt(s)}</div>`;
+const cntHtml=s=>{const got=Object.values(PS.imgs).filter(Boolean).length;return `<div class="banner" id="acnt" style="font-size:17px;padding:10px">${cntTxt(s)}</div>${s.ic&&got<s.ic?`<p class="mut" style="text-align:center">画像を受信中… ${got}/${s.ic}</p>`:''}`};
 function pickHtml(s){
   const d=PS.draft,left=d.filter(x=>x==null).length,im=pimgs();
   return timerHtml()+cntHtml(s)+`<details class="rd" ${PS.rulesOpen?'open':''}><summary>ルール</summary>${RULES}</details>
