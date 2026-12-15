@@ -173,8 +173,9 @@ function shrinkBig(file){return new Promise((res,rej)=>{const fr=new FileReader(
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.8))};im.src=fr.result};fr.readAsDataURL(file)})}
 const CH_SIZE=30000;
 function setConn(on){document.getElementById('dot').className='dot'+(on?' on':'');document.getElementById('connTxt').textContent=on?'接続中':'再接続中…'}
-function connect(onConnect,onMsg){
-  const c=mqtt.connect(BROKERS[BI],{clientId:'opq_'+rid(10),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:30});
+function connect(onConnect,onMsg,opt){opt=opt||{};
+  const c=mqtt.connect(BROKERS[BI],{clientId:opt.id||'opq_'+rid(10),clean:opt.clean!==false,reconnectPeriod:2000,connectTimeout:10000,keepalive:20});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!c.connected){try{c.reconnect()}catch(e){}}});
   c.on('connect',()=>{setConn(true);onConnect(c)});
   ['reconnect','offline','close'].forEach(e=>c.on(e,()=>setConn(false)));
   c.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}onMsg(t,d)});
@@ -211,11 +212,12 @@ function adminLogin(){
 function hostInit(){
   H=ls.get('opq4_admin')||newHost();
   for(const k in H.players)if(H.players[k].name===MC){delete H.players[k];delete H.subs[k]}
-  HC=connect(c=>{c.subscribe([TOP+'/in',TOP+'/img/+',TOP+'/last/m',TOP+'/last/c/+'],{qos:1});hpub();hpubImg();hpubLast()},(t,m)=>{
+  let hid=ls.get('opq4_hid');if(!hid){hid='opqh_'+rid(12);ls.set('opq4_hid',hid)}
+  HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});c.subscribe([TOP+'/img/+',TOP+'/last/m',TOP+'/last/c/+'],{qos:0});hpub();hpubImg();hpubLast()},(t,m)=>{
     if(t.includes('/img/')){if(m&&typeof m.c==='string'){if(okImg(m.d))HD.echo[m.c]=1;else delete HD.echo[m.c];diag()}return}
     if(t.endsWith('/last/m')){HD.lastN=+m.n||0;HD.lastId=m.id;diag();return}
     if(t.includes('/last/c/')){if(m&&m.id){(HD.lastC[m.id]=HD.lastC[m.id]||{})[m.i]=1}diag();return}
-    hostMsg(m)});
+    hostMsg(m)},{id:hid,clean:false});
   clearInterval(HT);HT=setInterval(hostTick,1000);
   renderHost();
 }
@@ -393,6 +395,9 @@ function psave(){ls.set('opq4_p',{pid:PS.pid,name:PS.name,round:PS.round,draft:P
 function sendJoin(force){const now=Date.now();if(!force&&now-PS.lastJoin<3000)return;PS.lastJoin=now;
   PC.publish(TOP+'/in',JSON.stringify({type:'join',pid:PS.pid,name:PS.name}),{qos:1})}
 function remain(){return PS.tl==null?null:Math.max(0,PS.tl-(performance.now()-PS.tlAt)/1000)}
+setInterval(()=>{const s=PS.st;if(!PC||!PC.connected||!PS.sent||!s||s.phase!=='question'||s.round!==PS.round)return;
+  if((s.answered||[]).includes(PS.pid))return;
+  PC.publish(TOP+'/in',JSON.stringify({type:'answer',pid:PS.pid,name:PS.name,round:s.round,picks:PS.sent.p,ms:PS.sent.ms}),{qos:1})},3000);
 function tickTimer(){
   const s=PS.st;if(!s||s.phase!=='question'||PS.tl==null)return;
   const r=remain(),el=document.getElementById('ptl');
