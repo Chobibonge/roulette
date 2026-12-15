@@ -132,6 +132,7 @@ td.rk{font-family:"Dela Gothic One";font-weight:400;white-space:nowrap}
 <script>
 'use strict';
 {
+const MC='野田 匠磨'; // 司会（回答者から除外）
 const MEMBERS=['村中 真依','高田 了','村元 哲','高原 小由里','南山 達哉','曽根 僚平','渡辺 樹太郎','頼 慶兆','東 正典','大畑 賢太','高木 健介','宮内 龍ノ介','福山 雄介','野田 匠磨'];
 const CHARS=['ルフィ','ゾロ','サンジ','ナミ','チョッパー','フランキー','ブルック','ジンベエ','ウソップ','ロビン','センゴク','コビー','シャンクス','エース','サボ','バギー'];
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
@@ -208,6 +209,7 @@ function adminLogin(){
 }
 function hostInit(){
   H=ls.get('opq4_admin')||newHost();
+  for(const k in H.players)if(H.players[k].name===MC){delete H.players[k];delete H.subs[k]}
   HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});hpub();hpubImg();hpubLast()},(t,m)=>hostMsg(m));
   clearInterval(HT);HT=setInterval(hostTick,1000);
   renderHost();
@@ -221,12 +223,13 @@ function hostTick(){
 function hostMsg(m){
   if(!m||typeof m.pid!=='string')return;
   const name=String(m.name||'').trim().slice(0,20);
+  if(name===MC){if(H.players[m.pid]){delete H.players[m.pid];delete H.subs[m.pid];hsave();hpub();renderHost()}return}
   let ch=false;
   if(name&&(!H.players[m.pid]||H.players[m.pid].name!==name)){H.players[m.pid]={name};ch=true}
   if(m.type==='answer'&&H.phase==='question'&&m.round===H.round&&H.players[m.pid]&&!H.subs[m.pid]){
     const p=m.picks,N=H.game.members.length,used=Array.isArray(p)?p.filter(x=>x>=0):[];
     if(Array.isArray(p)&&p.length===N&&p.every(x=>Number.isInteger(x)&&x>=-1&&x<H.game.pool.length)&&new Set(used).size===used.length){
-      H.subs[m.pid]={p,ms:Math.max(0,Math.min(Math.round(+m.ms||0),3600000))};ch=true}
+      H.subs[m.pid]={at:Date.now(),p,ms:Math.max(0,Math.min(Math.round(+m.ms||0),3600000))};ch=true}
   }
   if(ch){hsave();hpub();renderHost()}
 }
@@ -263,8 +266,11 @@ function renderHost(){
     const done=Object.keys(H.subs).length,t=tl();
     h=`<div class="panel"><h2>回答受付中</h2>
       ${H.deadline?`<div class="mut" style="text-align:center">終了まで</div><div class="bigtimer" id="htl">${mmss(t)}</div>`:''}
-      <div class="big D" style="text-align:center">回答 ${done} / ${n}人</div>
-      <div class="chips">${Object.entries(H.players).map(([pid,p])=>`<span class="chip ${H.subs[pid]?'on done':''}">${esc(p.name)}</span>`).join('')}</div>
+      <div class="big D" style="text-align:center">${n}人中 ${done}人 回答済み</div>
+      <h3 style="margin:10px 0 6px">✔ 回答済み（${done}人・送信順）</h3>
+      <div class="chips">${Object.entries(H.subs).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(([pid,x])=>`<span class="chip on">${esc((H.players[pid]||{}).name||'?')} <small>${sec(x.ms)}</small></span>`).join('')||'<span class="mut">まだいません</span>'}</div>
+      <h3 style="margin:14px 0 6px">… まだ（${n-done}人）</h3>
+      <div class="chips">${Object.entries(H.players).filter(([pid])=>!H.subs[pid]).map(([,p])=>`<span class="chip">${esc(p.name)}</span>`).join('')||'<span class="mut">全員回答済み！</span>'}</div>
       <div class="row" style="margin-top:16px">${H.deadline?'':`<button id="timer">⏱ 終了1分前タイマー開始</button>`}<button class="sec" id="close">今すぐ締め切る</button></div></div>
     <div class="panel"><h2>正解（管理者だけに表示）</h2>
       <div class="people">${G.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v">${imgTag(G.img[G.answer[i]])}${esc(G.pool[G.answer[i]])}</span></div>`).join('')}</div></div>`;
@@ -351,7 +357,7 @@ function finalHtml(rows,members,pool,answer,win,me,img){
 let PS={last:{id:'',n:0,parts:{}},lastData:null,showRank:false,img:null,pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0,tl:null,tlAt:0},PC;
 function playerInit(){
   const sv=ls.get('opq4_p')||{};
-  PS.pid=sv.pid||rid(12);PS.name=sv.name||'';PS.round=sv.round||'';PS.draft=sv.draft||[];PS.sent=sv.sent||null;
+  PS.pid=sv.pid||rid(12);PS.name=sv.name===MC?'':(sv.name||'');PS.round=sv.round||'';PS.draft=sv.draft||[];PS.sent=sv.sent||null;
   psave();
   PC=connect(c=>{c.subscribe([TOP+'/state',TOP+'/img',TOP+'/last/#'],{qos:1});if(PS.name)sendJoin(true)},(t,m)=>{
     if(t.includes('/last/')){lastMsg(t,m);return}
@@ -385,7 +391,7 @@ function onState(){
   if(s.phase==='question'&&!PS.start)PS.start=performance.now();
   if(s.phase!=='last')PS.showRank=false;
   if(s.phase==='question'&&s.tl!=null){PS.tl=s.tl;PS.tlAt=performance.now()}else if(s.phase!=='question')PS.tl=null;
-  if(picking()){if(!document.getElementById('ptl')&&PS.tl!=null)updatePick();return}
+  if(picking()){if(!document.getElementById('ptl')&&PS.tl!=null)updatePick();else{const a=document.getElementById('acnt');if(a)a.innerHTML=cntTxt(s)}return}
   renderPlayer();
 }
 function submit(auto){
@@ -399,17 +405,19 @@ function submit(auto){
 function nameScreen(){
   $app.innerHTML=`<div class="bubble">乗組員の名前を選んでくれ！<span class="mut">あなたは誰？</span></div>
     <div class="panel"><h2>名前を選ぶ</h2>
-    <div class="chips">${MEMBERS.map(m=>`<button class="chip" data-n="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+    <div class="chips">${MEMBERS.filter(m=>m!==MC).map(m=>`<button class="chip" data-n="${esc(m)}">${esc(m)}</button>`).join('')}</div>
     <p class="mut" style="margin-top:14px">リストにない場合</p>
     <div class="row"><input id="nm" maxlength="20" placeholder="名前を入力" style="flex:1;min-width:160px"><button id="nmok">乗船</button></div></div>`;
-  const set=n=>{n=n.trim().slice(0,20);if(!n)return;PS.name=n;psave();if(PC.connected)sendJoin(true);renderPlayer()};
+  const set=n=>{n=n.trim().slice(0,20);if(!n||n===MC)return;PS.name=n;psave();if(PC.connected)sendJoin(true);renderPlayer()};
   $app.querySelectorAll('[data-n]').forEach(el=>el.onclick=()=>set(el.dataset.n));
   document.getElementById('nmok').onclick=()=>set(document.getElementById('nm').value);
 }
 const timerHtml=()=>{const r=remain();return r==null?'':`<div class="timer ${r<=10?'hurry':''}" id="ptl">終了まで<b>${mmss(Math.ceil(r))}</b></div>`};
+const cntTxt=s=>{const n=(s.players||[]).length,a=(s.answered||[]).length;return `${n}人中 <b>${a}人</b> 回答済み`};
+const cntHtml=s=>`<div class="banner" id="acnt" style="font-size:17px;padding:10px">${cntTxt(s)}</div>`;
 function pickHtml(s){
   const d=PS.draft,left=d.filter(x=>x==null).length,im=pimgs();
-  return timerHtml()+`<details class="rd"><summary>ルールを見る</summary>${RULES}</details>
+  return timerHtml()+cntHtml(s)+`<details class="rd"><summary>ルールを見る</summary>${RULES}</details>
     <div class="panel"><h2>メンバー（${s.members.length}人）をタップ</h2><div class="people">${s.members.map((m,i)=>`<button class="pp ${i===PS.act?'act':''}" data-pp="${i}"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${d[i]==null?'empty':''}">${d[i]==null?'未選択':imgTag(im[d[i]])+esc(s.pool[d[i]])}</span></button>`).join('')}</div></div>
     <div class="panel"><h2>「${esc(s.members[PS.act])}」はどのキャラ？</h2>
     <div class="pool">${s.pool.map((c,j)=>{const u=d.indexOf(j);return `<button class="pc ${u>=0&&u!==PS.act?'used':''} ${u===PS.act?'ans':''}" data-pk="${j}">${imgTag(im[j])}${esc(c)}${u>=0?`<small>${esc(s.members[u])}</small>`:''}</button>`}).join('')}</div></div>
@@ -438,7 +446,7 @@ function renderPlayer(){
   }else if(s.phase==='question'&&!PS.sent){$app.innerHTML=h+pickHtml(s);bindPick();return}
   else if(s.phase==='question'){
     const ok=(s.answered||[]).includes(PS.pid),im=pimgs();
-    h+=timerHtml()+`<div class="banner inv">${ok?'回答を受け付けた！':'送信中…'}（${sec(PS.sent.ms)}）<div class="mut" style="color:inherit;margin-top:4px">答え合わせを待て</div></div>
+    h+=timerHtml()+cntHtml(s)+`<div class="banner inv">${ok?'回答を受け付けた！':'送信中…'}（${sec(PS.sent.ms)}）<div class="mut" style="color:inherit;margin-top:4px">答え合わせを待て</div></div>
       <div class="panel"><h2>あなたの回答</h2><div class="people">${s.members.map((m,i)=>{const x=PS.sent.p[i];return `<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${x<0?'empty':''}">${x<0?'未選択':imgTag(im[x])+esc(s.pool[x])}</span></div>`}).join('')}</div></div>`;
   }else if(s.phase==='last'&&!PS.showRank){
     h+=(PS.lastData?`<img class="lastimg" src="${PS.lastData}" alt="">`:`<div class="banner">画像を受信中…（${Object.keys(PS.last.parts).length}/${PS.last.n||'?'}）</div>`)+
