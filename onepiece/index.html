@@ -114,6 +114,8 @@ td.rk{font-family:"Dela Gothic One";font-weight:400;white-space:nowrap}
 .foot{margin-top:24px;text-align:center}
 .foot button{background:none;color:#555;border:0;box-shadow:none;font-weight:500;font-size:12px;text-decoration:underline}
 .err{font-size:14px}
+.lastimg{display:block;width:100%;height:auto;border:3px solid var(--ink);box-shadow:var(--sh);background:#fff}
+.lastprev{max-width:220px}
 @media(max-width:800px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.g2{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.pool{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -164,6 +166,10 @@ const imgTag=x=>okImg(x)?`<img src="${x}" alt="">`:'';
 function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
   const S=240,w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,(w-m)/2,(h-m)*0.25,m,m,0,0,S,S);res(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
+function shrinkBig(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+  const M=1600,w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,M/w),c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.8))};im.src=fr.result};fr.readAsDataURL(file)})}
+const CH_SIZE=90000;
 function setConn(on){document.getElementById('dot').className='dot'+(on?' on':'');document.getElementById('connTxt').textContent=on?'接続中':'再接続中…'}
 function connect(onConnect,onMsg){
   const c=mqtt.connect(BROKERS[BI],{clientId:'opq_'+rid(10),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:30});
@@ -202,7 +208,7 @@ function adminLogin(){
 }
 function hostInit(){
   H=ls.get('opq4_admin')||newHost();
-  HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});hpub();hpubImg()},(t,m)=>hostMsg(m));
+  HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});hpub();hpubImg();hpubLast()},(t,m)=>hostMsg(m));
   clearInterval(HT);HT=setInterval(hostTick,1000);
   renderHost();
 }
@@ -231,10 +237,14 @@ function hpub(){
   if(G&&ph!=='lobby'){s.members=G.members;s.pool=G.pool}
   if(ph==='question'&&H.deadline)s.tl=tl();
   if(ph==='reveal'){s.k=H.k;s.answer=G.answer.slice(0,H.k);s.mine=H.subs}
-  if(ph==='final'){s.answer=G.answer;s.mine=H.subs;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
+  if(ph==='final'||ph==='last'){s.answer=G.answer;s.mine=H.subs;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
   HC.publish(TOP+'/state',JSON.stringify(s),{qos:1,retain:true});
 }
 function hpubImg(){if(!HC||!HC.connected)return;HC.publish(TOP+'/img',JSON.stringify({round:H.round,img:(H.game&&H.game.img)||[]}),{qos:1,retain:true})}
+function hpubLast(){if(!HC||!HC.connected)return;const L=ls.get('opq4_last');if(!L||!okImg(L.data))return;
+  const n=Math.ceil(L.data.length/CH_SIZE);
+  for(let i=0;i<n;i++)HC.publish(TOP+'/last/c/'+i,JSON.stringify({id:L.id,i,d:L.data.slice(i*CH_SIZE,(i+1)*CH_SIZE)}),{qos:1,retain:true});
+  HC.publish(TOP+'/last/m',JSON.stringify({id:L.id,n}),{qos:1,retain:true})}
 function go(phase){H.phase=phase;hsave();hpub();renderHost();scrollTo(0,0)}
 
 function renderHost(){
@@ -268,12 +278,21 @@ function renderHost(){
       ${H.k>=N?'<p class="mut">押すと参加者全員の画面にランキングが出ます</p>':''}`;
   }else if(H.phase==='final'){
     h=finalHtml(ranking(H.players,H.subs,G),G.members,G.pool,G.answer,G.members.map((_,i)=>winners(H.players,H.subs,G,i)),null,G.img)+
-      `<div class="row"><button class="sec" id="again">新しいゲームを準備（参加者・設定はそのまま）</button></div>`;
+      `<div class="sticky row"><button id="lastgo">📜 次のページを全員に表示</button><button class="sec" id="again">新しいゲームを準備</button></div>`;
+  }else if(H.phase==='last'){
+    const L=ls.get('opq4_last');
+    h=(L&&okImg(L.data)?`<img class="lastimg" src="${L.data}" alt="">`:'<div class="panel">画像が設定されていません（④で設定）</div>')+
+      `<div class="row" style="margin-top:14px"><button class="sec" id="backrank">ランキング画面に戻す</button><button class="sec" id="again">新しいゲームを準備</button></div>`;
   }
   h+=`<div class="foot"><button id="reset">リセット（設定・回答を消去）</button>　<button id="logout">ログアウト</button></div>`;
   $app.innerHTML=h;
   bindHost();
 }
+function lastPanel(){const L=ls.get('opq4_last');
+  return `<div class="panel"><h2>④ ランキングの次のページに出す画像</h2>
+    <p class="mut">ランキング公開のあと「次のページを全員に表示」で出ます。画像はこの端末と本番の通信だけで使い、サイトには保存しません。</p>
+    ${L&&okImg(L.data)?`<img class="lastimg lastprev" src="${L.data}" alt=""><p class="mut">設定済み（${Math.round(L.data.length*0.75/1024)}KB）</p>`:'<p class="mut">未設定</p>'}
+    <label class="row"><span class="chip on" style="cursor:pointer">画像を選ぶ</span><input type="file" accept="image/*" id="lastf" style="display:none"></label><p class="err" id="lasterr"></p></div>`}
 function setupHtml(){
   const S=H.setup;S.img=S.img||{};const used=new Set(F.ans);
   return `<div class="panel"><h2>① 出題内容（固定・${F.members.length}人）</h2>
@@ -284,7 +303,8 @@ function setupHtml(){
     <button class="wide" id="start">クイズ開始（出題する）</button><p class="err" id="err"></p></div>
   <div class="panel"><h2>③ キャラ画像（${CHARS.length}キャラ・任意）</h2>
     <p class="mut">枠をタップして画像を選ぶ。画像はこの端末と本番の通信だけで使い、サイトには保存しません。</p>
-    <div class="grid g4">${CHARS.map(c=>`<div class="slot"><label class="ip">${okImg(S.img[c])?imgTag(S.img[c]):'画像'}<input type="file" accept="image/*" data-ik="${esc(c)}"></label><span>${esc(c)}</span></div>`).join('')}</div></div>`;
+    <div class="grid g4">${CHARS.map(c=>`<div class="slot"><label class="ip">${okImg(S.img[c])?imgTag(S.img[c]):'画像'}<input type="file" accept="image/*" data-ik="${esc(c)}"></label><span>${esc(c)}</span></div>`).join('')}</div></div>
+  ${lastPanel()}`;
 }
 function bindHost(){
   const b=id=>document.getElementById(id),S=H.setup;
@@ -294,6 +314,8 @@ function bindHost(){
   $app.querySelectorAll('select[data-a]').forEach(el=>el.onchange=()=>{S.ans[el.dataset.a]=el.value;hsave();renderHost()});
   $app.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=async()=>{const f=el.files[0];if(!f)return;
     try{S.img[el.dataset.ik]=await shrink(f);hsave();renderHost()}catch(e){el.closest('.slot').querySelector('span').textContent+='（読込失敗）'}});
+  if(b('lastf'))b('lastf').onchange=async e=>{const f=e.target.files[0];if(!f)return;b('lasterr').textContent='読み込み中…';
+    try{const d=await shrinkBig(f);ls.set('opq4_last',{id:rid(6),data:d});if(!ls.get('opq4_last'))throw 0;hpubLast();renderHost()}catch(err){b('lasterr').textContent='画像を保存できませんでした（容量オーバーの可能性）'}};
   if(b('start'))b('start').onclick=()=>{
     S.img=S.img||{};
     const answer=F.ans.map(c=>CHARS.indexOf(c));
@@ -305,6 +327,8 @@ function bindHost(){
   if(b('next'))b('next').onclick=()=>{H.k++;hsave();hpub();renderHost()};
   if(b('all'))b('all').onclick=()=>{H.k=H.game.members.length;hsave();hpub();renderHost()};
   if(b('fin'))b('fin').onclick=()=>go('final');
+  if(b('lastgo'))b('lastgo').onclick=()=>{hpubLast();go('last')};
+  if(b('backrank'))b('backrank').onclick=()=>go('final');
   if(b('again'))b('again').onclick=()=>{H=newHost(H.players,H.setup);go('setup')};
   b('reset').onclick=()=>{if(!confirm('設定と回答をすべて消してやり直しますか？（画像も消えます）'))return;H=newHost(H.players);go('setup')};
   b('logout').onclick=()=>{ls.set('opq4_auth',null);ls.set('opq4_ans',null);location.reload()};
@@ -324,17 +348,23 @@ function finalHtml(rows,members,pool,answer,win,me,img){
 }
 
 /* ============ 参加者 ============ */
-let PS={img:null,pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0,tl:null,tlAt:0},PC;
+let PS={last:{id:'',n:0,parts:{}},lastData:null,showRank:false,img:null,pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0,tl:null,tlAt:0},PC;
 function playerInit(){
   const sv=ls.get('opq4_p')||{};
   PS.pid=sv.pid||rid(12);PS.name=sv.name||'';PS.round=sv.round||'';PS.draft=sv.draft||[];PS.sent=sv.sent||null;
   psave();
-  PC=connect(c=>{c.subscribe([TOP+'/state',TOP+'/img'],{qos:1});if(PS.name)sendJoin(true)},(t,m)=>{
+  PC=connect(c=>{c.subscribe([TOP+'/state',TOP+'/img',TOP+'/last/#'],{qos:1});if(PS.name)sendJoin(true)},(t,m)=>{
+    if(t.includes('/last/')){lastMsg(t,m);return}
     if(t.endsWith('/img')){PS.img=m;if(picking())updatePick();else renderPlayer();return}
     PS.st=m;onState()});
   setInterval(tickTimer,250);
   renderPlayer();
 }
+function lastMsg(t,m){if(!m||typeof m.id!=='string')return;const L=PS.last;
+  if(m.id!==L.id){PS.last={id:m.id,n:0,parts:{}};PS.lastData=null}
+  if(t.endsWith('/last/m'))PS.last.n=+m.n||0;else if(Number.isInteger(m.i)&&typeof m.d==='string')PS.last.parts[m.i]=m.d;
+  const X=PS.last;if(X.n&&!PS.lastData&&Object.keys(X.parts).length>=X.n){const d=[...Array(X.n).keys()].map(i=>X.parts[i]||'').join('');PS.lastData=okImg(d);
+    if(PS.st&&PS.st.phase==='last')renderPlayer()}}
 const picking=()=>PS.st&&PS.st.phase==='question'&&!PS.sent&&!!document.querySelector('[data-pk]');
 const pimgs=()=>PS.img&&PS.st&&PS.img.round===PS.st.round&&Array.isArray(PS.img.img)?PS.img.img:[];
 function psave(){ls.set('opq4_p',{pid:PS.pid,name:PS.name,round:PS.round,draft:PS.draft,sent:PS.sent})}
@@ -353,6 +383,7 @@ function onState(){
   if(s.round!==PS.round){PS.round=s.round;PS.draft=Array((s.members||[]).length).fill(null);PS.sent=null;PS.act=0;PS.start=0;psave()}
   if(s.phase==='question'&&PS.draft.length!==s.members.length){PS.draft=Array(s.members.length).fill(null);psave()}
   if(s.phase==='question'&&!PS.start)PS.start=performance.now();
+  if(s.phase!=='last')PS.showRank=false;
   if(s.phase==='question'&&s.tl!=null){PS.tl=s.tl;PS.tlAt=performance.now()}else if(s.phase!=='question')PS.tl=null;
   if(picking()){if(!document.getElementById('ptl')&&PS.tl!=null)updatePick();return}
   renderPlayer();
@@ -409,16 +440,21 @@ function renderPlayer(){
     const ok=(s.answered||[]).includes(PS.pid),im=pimgs();
     h+=timerHtml()+`<div class="banner inv">${ok?'回答を受け付けた！':'送信中…'}（${sec(PS.sent.ms)}）<div class="mut" style="color:inherit;margin-top:4px">答え合わせを待て</div></div>
       <div class="panel"><h2>あなたの回答</h2><div class="people">${s.members.map((m,i)=>{const x=PS.sent.p[i];return `<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${x<0?'empty':''}">${x<0?'未選択':imgTag(im[x])+esc(s.pool[x])}</span></div>`}).join('')}</div></div>`;
-  }else if(s.phase==='reveal'||s.phase==='final'){
+  }else if(s.phase==='last'&&!PS.showRank){
+    h+=(PS.lastData?`<img class="lastimg" src="${PS.lastData}" alt="">`:`<div class="banner">画像を受信中…（${Object.keys(PS.last.parts).length}/${PS.last.n||'?'}）</div>`)+
+      `<div class="row" style="margin-top:14px"><button class="sec" id="tgl">ランキングを見る</button></div>`;
+  }else if(s.phase==='reveal'||s.phase==='final'||s.phase==='last'){
     const my=PS.sent||(s.mine&&s.mine[PS.pid])||null,ans=s.answer||[],im=pimgs(),N=s.members.length;
-    if(s.phase==='final'){const me=(s.ranking||[]).find(r=>r.pid===PS.pid);
+    if(s.phase!=='reveal'){const me=(s.ranking||[]).find(r=>r.pid===PS.pid);
       if(me)h+=`<div class="banner inv D" style="font-size:24px">あなたは ${me.rank}位！（${me.c}/${N}人正解）</div>`}
     else h+=`<div class="bubble">答え合わせだ！<span class="mut">ランキングは最後に発表</span></div>`;
     h+=`<div class="panel"><h2>答え合わせ</h2><div class="people">${s.members.map((m,i)=>{const open=i<ans.length,pi=my?my.p[i]:-1,mine=pi>=0?s.pool[pi]:(my?'未選択':'未回答'),hit=open&&pi===ans[i];
       return `<div class="pp ${open?(hit?'ok':'ng'):''}"><span>${open?`<span class="stamp">${hit?'○':'×'}</span>`:`<span class="num">${i+1}</span>`}${esc(m)}<span class="sub">あなた：${esc(mine)}</span></span><span class="v">${open?imgTag(im[ans[i]])+esc(s.pool[ans[i]]):'？'}</span></div>`}).join('')}</div></div>`;
-    if(s.phase==='final')h+=finalHtml(s.ranking||[],s.members,s.pool,ans,s.win||[],PS.pid,im);
+    if(s.phase==='last')h=h.replace(head(),head()+'<div class="row" style="margin-bottom:12px"><button class="sec" id="tgl">次のページに戻る</button></div>');
+    if(s.phase!=='reveal')h+=finalHtml(s.ranking||[],s.members,s.pool,ans,s.win||[],PS.pid,im);
   }
   $app.innerHTML=h;
+  const tg=document.getElementById('tgl');if(tg)tg.onclick=()=>{PS.showRank=!PS.showRank;renderPlayer();scrollTo(0,0)};
   const rn=document.getElementById('rename');if(rn)rn.onclick=()=>{PS.name='';psave();renderPlayer()};
 }
 
