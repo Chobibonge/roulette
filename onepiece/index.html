@@ -17,8 +17,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) 0 40px;background:var(--p
 .wrap{max-width:1000px;margin:0 auto;padding:14px}
 header{position:relative;background:var(--ink);color:var(--paper);border:3px solid var(--ink);padding:14px 16px;margin-bottom:16px;overflow:hidden;box-shadow:var(--sh)}
 header::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#ffffff14 0 3deg,transparent 3deg 9deg);pointer-events:none}
-header h1{position:relative;margin:0;font-size:clamp(20px,4.5vw,34px);line-height:1.15}
-header h1 small{display:block;font-size:.5em;letter-spacing:.3em;margin-top:4px}
+header h1{position:relative;margin:0;font-size:clamp(20px,4.5vw,34px);line-height:1.2}
 .conn{position:absolute;right:12px;top:10px;font-size:11px;display:flex;align-items:center;gap:5px}
 .dot{width:9px;height:9px;border-radius:50%;border:2px solid #fff}.dot.on{background:#fff}
 .panel{background:var(--paper);border:3px solid var(--ink);box-shadow:var(--sh);padding:16px;margin-bottom:18px;position:relative}
@@ -30,11 +29,13 @@ button.sec{background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--i
 button.sm{padding:6px 12px;font-size:13px}
 button.wide{width:100%;padding:16px;font-size:18px}
 button:disabled{background:var(--gray);color:var(--mid);border-color:var(--mid);box-shadow:none;cursor:not-allowed}
-input{font:inherit;font-size:16px;font-weight:700;background:var(--paper);color:var(--ink);border:3px solid var(--ink);padding:10px 12px;width:100%;border-radius:0}
-input:focus{outline:3px dashed var(--ink);outline-offset:2px}
+input,select{font:inherit;font-size:16px;font-weight:700;background:var(--paper);color:var(--ink);border:3px solid var(--ink);padding:10px 12px;width:100%;border-radius:0}
+input:focus,select:focus{outline:3px dashed var(--ink);outline-offset:2px}
+select.dup{background:var(--gray);outline:3px solid var(--ink)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;gap:10px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--paper);border:2px solid var(--ink);padding:5px 11px;font-size:14px;color:var(--ink)}
@@ -42,50 +43,52 @@ input:focus{outline:3px dashed var(--ink);outline-offset:2px}
 .chip.done::before{content:"✔ "}
 label.chip{cursor:pointer;user-select:none}label.chip input{display:none}
 button.chip{box-shadow:2px 2px 0 var(--ink);font-weight:700}
-.num{display:inline-grid;place-items:center;width:1.6em;height:1.6em;background:var(--ink);color:var(--paper);border-radius:50%;margin-right:6px;font-size:.85em}
+.num{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;padding:0 .2em;background:var(--ink);color:var(--paper);border-radius:999px;margin-right:6px;font-size:.85em}
 .big{font-size:clamp(22px,4vw,34px);line-height:1.3;margin:0 0 12px}
-/* 吹き出し */
 .bubble{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:16px 20px;text-align:center;font-size:20px;margin:6px 0 22px}
 .bubble::after{content:"";position:absolute;left:44px;bottom:-18px;border:9px solid transparent;border-top:12px solid var(--ink)}
 .bubble::before{content:"";position:absolute;left:47px;bottom:-11px;border:6px solid transparent;border-top:9px solid var(--paper);z-index:1}
 .bubble .mut{display:block;margin-top:4px}
-/* 手配書 */
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rules li{border-left:6px solid var(--ink);padding:4px 0 4px 10px;font-size:16px;line-height:1.45}
+.rules li small{display:block;font-size:13px;font-weight:500;color:#444}
+details.rd{border:3px solid var(--ink);padding:8px 12px;margin-bottom:14px;background:var(--paper)}
+details.rd summary{cursor:pointer;font-size:15px}
+details.rd .rules{margin-top:10px}
 .wanted{background:var(--paper);border:3px solid var(--ink);outline:2px solid var(--ink);outline-offset:-8px;padding:14px 10px;text-align:center;box-shadow:var(--sh)}
-.wanted .w{font-family:"Dela Gothic One";font-size:clamp(18px,2.4vw,26px);letter-spacing:.12em;line-height:1}
-.wanted .nm{font-size:clamp(14px,1.8vw,18px);margin:8px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:5px 0}
-.wanted .ch{font-family:"Dela Gothic One";font-size:clamp(20px,2.8vw,30px);min-height:1.4em}
+.wanted .w{font-family:"Dela Gothic One";font-size:clamp(16px,2.2vw,24px);letter-spacing:.12em;line-height:1}
+.wanted .nm{font-size:clamp(13px,1.7vw,17px);margin:8px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:5px 0}
+.wanted .ch{font-family:"Dela Gothic One";font-size:clamp(18px,2.6vw,28px);min-height:1.4em}
 .wanted .ch.hide{color:#bbb}
 .wanted.open{background:var(--ink);color:var(--paper);outline-color:var(--paper)}
 .wanted.open .nm{border-color:var(--paper)}
-.wanted .chips{justify-content:center;margin-top:8px}
+.wanted .chips{justify-content:center;margin-top:8px;gap:5px}
+.wanted .chip{font-size:12px;padding:3px 7px}
 .wanted.open .chip{background:var(--ink);color:var(--paper);border-color:var(--paper)}
-/* 選択肢 */
-.pool{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
-.pc{background:var(--paper);border:3px solid var(--ink);padding:12px 4px;text-align:center;font-size:clamp(14px,2vw,19px);color:var(--ink);line-height:1.25;box-shadow:3px 3px 0 var(--ink)}
+.pool{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pc{background:var(--paper);border:3px solid var(--ink);padding:10px 4px;text-align:center;font-size:clamp(13px,2vw,18px);color:var(--ink);line-height:1.25;box-shadow:3px 3px 0 var(--ink)}
 button.pc{width:100%;font-weight:900}
 .pc img,.wanted img,.pp img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:2px solid var(--ink);background:#fff}
 .pc img{margin-bottom:6px}
 .pc.used img{opacity:.35}
 .wanted img{width:80%;margin:6px auto}
-.pp .v{display:flex;align-items:center;gap:8px}
-.pp .v img{width:40px;flex:none}
-.slot{display:flex;gap:8px;align-items:center}
-.ip{flex:none;width:56px;height:56px;border:3px dashed var(--ink);display:grid;place-items:center;font-size:11px;cursor:pointer;background:#fff;overflow:hidden;position:relative}
-.ip img{width:100%;height:100%;object-fit:cover}
-.ip input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .pc small{display:block;font-size:11px;font-weight:700;margin-top:3px}
 .pc.used{background:var(--gray);color:#888;border-color:#999;box-shadow:none}
 .pc.ans{background:var(--ink);color:var(--paper)}
 .people{display:grid;gap:8px}
-.pp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);padding:12px 14px;color:var(--ink);font-size:16px;text-align:left;width:100%;box-shadow:3px 3px 0 var(--ink);font-weight:900}
+.pp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);padding:10px 12px;color:var(--ink);font-size:16px;text-align:left;width:100%;box-shadow:3px 3px 0 var(--ink);font-weight:900}
 .pp.act{background:var(--ink);color:var(--paper)}
-.pp .v{font-family:"Dela Gothic One";font-weight:400;font-size:18px}
+.pp .v{font-family:"Dela Gothic One";font-weight:400;font-size:17px;display:flex;align-items:center;gap:8px;text-align:right}
+.pp .v img{width:38px;flex:none}
 .pp .v.empty{font-family:inherit;font-size:13px;opacity:.6}
 .pp.ok{background:var(--ink);color:var(--paper)}
 .pp.ng .v{text-decoration:line-through 3px}
 .pp .sub{display:block;font-size:12px;font-weight:500;opacity:.8}
 .stamp{display:inline-block;border:3px solid currentColor;border-radius:50%;width:1.7em;height:1.7em;line-height:1.45em;text-align:center;font-family:"Dela Gothic One";margin-right:8px;transform:rotate(-12deg)}
-/* タイマー */
+.slot{display:flex;gap:8px;align-items:center}
+.ip{flex:none;width:56px;height:56px;border:3px dashed var(--ink);display:grid;place-items:center;font-size:11px;cursor:pointer;background:#fff;overflow:hidden;position:relative}
+.ip img{width:100%;height:100%;object-fit:cover}
+.ip input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .timer{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);border:3px solid var(--ink);text-align:center;padding:8px;margin:0 0 14px;box-shadow:var(--sh)}
 .timer b{font-family:"Dela Gothic One";font-weight:400;font-size:40px;line-height:1;display:block}
 .timer.hurry b{animation:shake .5s infinite}
@@ -111,8 +114,8 @@ td.rk{font-family:"Dela Gothic One";font-weight:400;white-space:nowrap}
 .foot{margin-top:24px;text-align:center}
 .foot button{background:none;color:#555;border:0;box-shadow:none;font-weight:500;font-size:12px;text-decoration:underline}
 .err{font-size:14px}
-@media(max-width:700px){.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.pool{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.g2{grid-template-columns:1fr}}
+@media(max-width:800px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.g2{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.pool{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -124,29 +127,37 @@ td.rk{font-family:"Dela Gothic One";font-weight:400;white-space:nowrap}
   </header>
   <main id="app"></main>
 </div>
-<datalist id="charlist"></datalist>
 <script>
 'use strict';
 {
 const MEMBERS=['村中 真依','高田 了','村元 哲','高原 小由里','南山 達哉','曽根 僚平','渡辺 樹太郎','頼 慶兆','東 正典','大畑 賢太','高木 健介','宮内 龍ノ介','福山 雄介','野田 匠磨'];
-const CHARS=['ルフィ','ゾロ','ナミ','ウソップ','サンジ','チョッパー','ロビン','フランキー','ブルック','ジンベエ','シャンクス','エース','サボ','ハンコック','ミホーク','クロコダイル','ドフラミンゴ','ロー','キッド','白ひげ','黒ひげ','カイドウ','ビッグ・マム','ガープ','センゴク','赤犬','青キジ','黄猿','スモーカー','たしぎ','ビビ','バギー','エネル','レイリー','イワンコフ','ボン・クレー','コビー','ヤマト','マルコ','カタクリ','ヘルメッポ','ペローナ','モモの助','おでん','キング'];
+const CHARS=['ルフィ','ゾロ','サンジ','ナミ','チョッパー','フランキー','ブルック','ジンベエ','ウソップ','ロビン','センゴク','コビー','シャンクス','エース','サボ','バギー'];
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const ROOM='akxwawfb5m';
 const ADMIN_HASH='5ed728c2fa5d767bc6c1ec6a732db1e37c343be46913e6498d340f7782691f14';
-const NQ=5, NPOOL=15, ND=NPOOL-NQ, TIMER_SEC=60, GRACE_MS=1500;
+const TIMER_SEC=60, GRACE_MS=1500;
 const P=new URLSearchParams(location.search);
 const BI=Math.min(+(P.get('b')||0)||0,BROKERS.length-1);
-const TOP='opq-dc1/v3/'+ROOM;
+const TOP='opq-dc1/v4/'+ROOM;
 const $app=document.getElementById('app');
-document.getElementById('charlist').innerHTML=CHARS.map(c=>`<option value="${c}">`).join('');
+const RULES=`<ul class="rules">
+  <li>キャラが先に決まっていて、あとからメンバーを当てはめました<small>「このメンバーとこのキャラの中なら、誰がどれ？」で考えてね</small></li>
+  <li>偉さ・役職は関係なし！</li>
+  <li>あくまでイメージ！<small>見た目や所属が…ちょっと関係あるかも？</small></li>
+  <li>後半はちょっと無理やりな当てはめもあります</li>
+  <li>1キャラにつき1人まで（${CHARS.length}キャラ中${CHARS.length-MEMBERS.length}つは余ります）</li></ul>`;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sec=ms=>(ms/1000).toFixed(2)+'秒';
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rid=n=>{const s='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(const x of crypto.getRandomValues(new Uint8Array(n)))o+=s[x%s.length];return o};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const okImg=x=>typeof x==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)?x:null;
+const imgTag=x=>okImg(x)?`<img src="${x}" alt="">`:'';
+function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+  const S=240,w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,(w-m)/2,(h-m)*0.25,m,m,0,0,S,S);res(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 function setConn(on){document.getElementById('dot').className='dot'+(on?' on':'');document.getElementById('connTxt').textContent=on?'接続中':'再接続中…'}
 function connect(onConnect,onMsg){
   const c=mqtt.connect(BROKERS[BI],{clientId:'opq_'+rid(10),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:30});
@@ -155,15 +166,10 @@ function connect(onConnect,onMsg){
   c.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}onMsg(t,d)});
   return c;
 }
-const okImg=x=>typeof x==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)?x:null;
-const imgTag=x=>okImg(x)?`<img src="${x}" alt="">`:'';
-function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
-  const S=280,w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
-  x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,(w-m)/2,(h-m)*0.25,m,m,0,0,S,S);res(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 function qrImg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return `<img alt="参加用QR" src="${q.createDataURL(6,2)}">`}catch(e){return ''}}
 function playUrl(){const u=new URL(location.href);u.search='';u.hash='';if(BI)u.searchParams.set('b',BI);return u.toString()}
 
-/* 採点：5人中いくつ当てたか。同数なら送信までの時間が短い順 */
+/* 採点：何人当てたか。同数なら送信までの時間が短い順 */
 function ranking(players,subs,G){
   const rows=Object.entries(players).map(([pid,p])=>{const s=subs[pid];
     const c=s?s.p.filter((x,i)=>x>=0&&x===G.answer[i]).length:0;
@@ -176,19 +182,19 @@ const winners=(players,subs,G,i)=>Object.entries(subs).filter(([,s])=>s.p[i]===G
 
 /* ============ 管理者 ============ */
 let H,HC,HT;
-const newHost=players=>({phase:'setup',round:'',game:null,k:0,deadline:0,players:players||{},subs:{},setup:{sel:[],cfg:{},d:Array(ND).fill('')}});
-function hsave(){ls.set('opq3_admin',H)}
+const newHost=(players,keep)=>({phase:'setup',round:'',game:null,k:0,deadline:0,players:players||{},subs:{},setup:keep||{sel:MEMBERS.slice(),ans:{},img:{}}});
+function hsave(){ls.set('opq4_admin',H)}
 function adminLogin(){
   $app.innerHTML=`<div class="panel"><h2>管理者ページ</h2>
     <p class="mut">合言葉を入れてください</p>
     <form id="lf" class="row"><input id="pw" type="password" autocomplete="current-password" style="flex:1;min-width:180px"><button>入る</button></form>
     <p class="err" id="lerr"></p></div>`;
   document.getElementById('lf').onsubmit=async e=>{e.preventDefault();
-    if(await sha(document.getElementById('pw').value.trim())===ADMIN_HASH){ls.set('opq3_auth',ADMIN_HASH);hostInit()}
+    if(await sha(document.getElementById('pw').value.trim())===ADMIN_HASH){ls.set('opq4_auth',ADMIN_HASH);hostInit()}
     else document.getElementById('lerr').textContent='合言葉が違います'};
 }
 function hostInit(){
-  H=ls.get('opq3_admin')||newHost();
+  H=ls.get('opq4_admin')||newHost();
   HC=connect(c=>{c.subscribe(TOP+'/in',{qos:1});hpub();hpubImg()},(t,m)=>hostMsg(m));
   clearInterval(HT);HT=setInterval(hostTick,1000);
   renderHost();
@@ -205,8 +211,8 @@ function hostMsg(m){
   let ch=false;
   if(name&&(!H.players[m.pid]||H.players[m.pid].name!==name)){H.players[m.pid]={name};ch=true}
   if(m.type==='answer'&&H.phase==='question'&&m.round===H.round&&H.players[m.pid]&&!H.subs[m.pid]){
-    const p=m.picks,used=Array.isArray(p)?p.filter(x=>x>=0):[];
-    if(Array.isArray(p)&&p.length===NQ&&p.every(x=>Number.isInteger(x)&&x>=-1&&x<NPOOL)&&new Set(used).size===used.length){
+    const p=m.picks,N=H.game.members.length,used=Array.isArray(p)?p.filter(x=>x>=0):[];
+    if(Array.isArray(p)&&p.length===N&&p.every(x=>Number.isInteger(x)&&x>=-1&&x<H.game.pool.length)&&new Set(used).size===used.length){
       H.subs[m.pid]={p,ms:Math.max(0,Math.min(Math.round(+m.ms||0),3600000))};ch=true}
   }
   if(ch){hsave();hpub();renderHost()}
@@ -214,11 +220,11 @@ function hostMsg(m){
 function hpub(){
   if(!HC||!HC.connected)return;
   const ph=H.phase==='setup'?'lobby':H.phase,G=H.game;
-  const s={v:3,phase:ph,round:H.round,players:Object.entries(H.players).map(([pid,p])=>({pid,name:p.name})),answered:Object.keys(H.subs)};
+  const s={v:4,phase:ph,round:H.round,players:Object.entries(H.players).map(([pid,p])=>({pid,name:p.name})),answered:Object.keys(H.subs)};
   if(G&&ph!=='lobby'){s.members=G.members;s.pool=G.pool}
   if(ph==='question'&&H.deadline)s.tl=tl();
-  if(ph==='reveal'){s.k=H.k;s.answer=G.answer.slice(0,H.k);s.mine=Object.fromEntries(Object.entries(H.subs).map(([pid,x])=>[pid,x]))}
-  if(ph==='final'){s.answer=G.answer;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
+  if(ph==='reveal'){s.k=H.k;s.answer=G.answer.slice(0,H.k);s.mine=H.subs}
+  if(ph==='final'){s.answer=G.answer;s.mine=H.subs;s.ranking=ranking(H.players,H.subs,G);s.win=G.members.map((_,i)=>winners(H.players,H.subs,G,i))}
   HC.publish(TOP+'/state',JSON.stringify(s),{qos:1,retain:true});
 }
 function hpubImg(){if(!HC||!HC.connected)return;HC.publish(TOP+'/img',JSON.stringify({round:H.round,img:(H.game&&H.game.img)||[]}),{qos:1,retain:true})}
@@ -243,36 +249,38 @@ function renderHost(){
       <div class="big D" style="text-align:center">回答 ${done} / ${n}人</div>
       <div class="chips">${Object.entries(H.players).map(([pid,p])=>`<span class="chip ${H.subs[pid]?'on done':''}">${esc(p.name)}</span>`).join('')}</div>
       <div class="row" style="margin-top:16px">${H.deadline?'':`<button id="timer">⏱ 終了1分前タイマー開始</button>`}<button class="sec" id="close">今すぐ締め切る</button></div></div>
-    <div class="panel"><h2>出題中の内容（管理者だけに表示）</h2>
-      <div class="people">${G.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v">${imgTag((G.img||[])[G.answer[i]])}${esc(G.pool[G.answer[i]])}</span></div>`).join('')}</div></div>`;
+    <div class="panel"><h2>正解（管理者だけに表示）</h2>
+      <div class="people">${G.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v">${imgTag(G.img[G.answer[i]])}${esc(G.pool[G.answer[i]])}</span></div>`).join('')}</div></div>`;
   }else if(H.phase==='reveal'){
-    h=`<div class="panel"><h2>答え合わせ（${H.k} / ${NQ}）</h2>
+    const N=G.members.length;
+    h=`<div class="panel"><h2>答え合わせ（${H.k} / ${N}）</h2>
       <div class="grid g5">${G.members.map((m,i)=>{const open=i<H.k,w=open?winners(H.players,H.subs,G,i):[];
-        return `<div class="wanted ${open?'open':''}"><div class="w">WANTED</div><div class="nm">${esc(m)}</div>${open?imgTag((G.img||[])[G.answer[i]]):''}<div class="ch ${open?'':'hide'}">${open?esc(G.pool[G.answer[i]]):'？'}</div>
+        return `<div class="wanted ${open?'open':''}"><div class="w">WANTED</div><div class="nm">${esc(m)}</div>${open?imgTag(G.img[G.answer[i]]):''}<div class="ch ${open?'':'hide'}">${open?esc(G.pool[G.answer[i]]):'？'}</div>
         ${open?`<div class="mut" style="color:inherit">${w.length}人正解</div><div class="chips">${w.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>
-      <div class="row">${H.k<NQ?`<button id="next">${H.k===0?'1人目を発表':'次の人を発表'}</button>`:'<button id="fin">🏴‍☠️ 全員にランキングを公開</button>'}</div>
-      ${H.k>=NQ?'<p class="mut">押すと参加者全員の画面にランキングが出ます</p>':''}`;
+      <div class="sticky row">${H.k<N?`<button id="next">${H.k===0?'1人目を発表':'次の人を発表'}</button><button class="sec" id="all">残りを全部発表</button>`:'<button id="fin">🏴‍☠️ 全員にランキングを公開</button>'}</div>
+      ${H.k>=N?'<p class="mut">押すと参加者全員の画面にランキングが出ます</p>':''}`;
   }else if(H.phase==='final'){
     h=finalHtml(ranking(H.players,H.subs,G),G.members,G.pool,G.answer,G.members.map((_,i)=>winners(H.players,H.subs,G,i)),null,G.img)+
-      `<div class="row"><button class="sec" id="again">新しいゲームを準備（参加者はそのまま）</button></div>`;
+      `<div class="row"><button class="sec" id="again">新しいゲームを準備（参加者・設定はそのまま）</button></div>`;
   }
   h+=`<div class="foot"><button id="reset">リセット（設定・回答を消去）</button>　<button id="logout">ログアウト</button></div>`;
   $app.innerHTML=h;
   bindHost();
 }
-const slot=(k,key,src)=>`<label class="ip" title="画像を選ぶ">${okImg(src)?imgTag(src):'画像'}<input type="file" accept="image/*" data-ik="${k}" data-key="${esc(key)}"></label>`;
 function setupHtml(){
-  const S=H.setup;
-  return `<div class="panel"><h2>① 出題する5人を選ぶ（${S.sel.length}/${NQ}）</h2>
+  const S=H.setup,cnt={};S.sel.forEach(m=>{const c=S.ans[m];if(c)cnt[c]=(cnt[c]||0)+1});
+  const set=S.sel.filter(m=>S.ans[m]).length;
+  return `<div class="panel"><h2>① 出題するメンバー（${S.sel.length}人）</h2>
+    <p class="mut">タップで外す／戻す</p>
     <div class="chips">${MEMBERS.map(m=>`<label class="chip ${S.sel.includes(m)?'on':''}"><input type="checkbox" data-m="${esc(m)}" ${S.sel.includes(m)?'checked':''}>${esc(m)}</label>`).join('')}</div></div>
-  <div class="panel"><h2>② 5人それぞれの正解キャラ</h2>
-    ${S.sel.length?`<div class="grid g2">${S.sel.map((m,i)=>`<div><div><span class="num">${i+1}</span>${esc(m)}</div><div class="slot">${slot('c',m,(S.imgC||{})[m])}<input list="charlist" data-c="${esc(m)}" value="${esc(S.cfg[m]||'')}" placeholder="例 ゾロ"></div></div>`).join('')}</div>`:'<p class="mut">先に①で5人選んでください</p>'}
-  </div>
-  <div class="panel"><h2>③ ハズレのキャラ（${ND}個）</h2>
-    <p class="mut">正解5＋ハズレ${ND}＝${NPOOL}個が選択肢になります（並びは開始時にシャッフル）。左の枠をタップすると画像を付けられます（画像はこの端末と本番の通信だけで使い、サイトには保存しません）。</p>
-    <div class="grid g2">${S.d.map((d,j)=>`<div class="slot">${slot('d',j,(S.imgD||{})[j])}<input list="charlist" data-d="${j}" value="${esc(d)}" placeholder="ハズレ${j+1}"></div>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="sec sm" id="auto">空欄をおまかせで埋める</button></div>
-  </div>
+  <div class="panel"><h2>② 正解キャラ（${set}/${S.sel.length}人 設定済み）</h2>
+    <p class="mut">同じキャラは1人まで（重複は灰色で表示）</p>
+    <div class="grid g2">${S.sel.map((m,i)=>`<div class="slot"><div style="flex:1"><span class="num">${i+1}</span>${esc(m)}</div>
+      <select data-a="${esc(m)}" class="${S.ans[m]&&cnt[S.ans[m]]>1?'dup':''}" style="flex:1"><option value="">— 選ぶ —</option>${CHARS.map(c=>`<option ${S.ans[m]===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`).join('')}</div>
+    <p class="mut" style="margin-top:10px">余るキャラ：${CHARS.filter(c=>!cnt[c]).map(esc).join('・')||'なし'}</p></div>
+  <div class="panel"><h2>③ キャラ画像（${CHARS.length}キャラ・任意）</h2>
+    <p class="mut">枠をタップして画像を選ぶ。画像はこの端末と本番の通信だけで使い、サイトには保存しません。</p>
+    <div class="grid g4">${CHARS.map(c=>`<div class="slot"><label class="ip">${okImg(S.img[c])?imgTag(S.img[c]):'画像'}<input type="file" accept="image/*" data-ik="${esc(c)}"></label><span>${esc(c)}</span></div>`).join('')}</div></div>
   <div class="panel"><h2>④ 出航！</h2><p class="err" id="err"></p>
     <button id="start">クイズ開始</button></div>`;
 }
@@ -280,42 +288,36 @@ function bindHost(){
   const b=id=>document.getElementById(id),S=H.setup;
   if(b('copy'))b('copy').onclick=()=>{navigator.clipboard?.writeText(playUrl());b('copy').textContent='コピーしました'};
   $app.querySelectorAll('input[data-m]').forEach(el=>el.onchange=()=>{const m=el.dataset.m;
-    if(el.checked){if(S.sel.length>=NQ){el.checked=false;return}S.sel.push(m)}else S.sel=S.sel.filter(x=>x!==m);hsave();renderHost()});
-  $app.querySelectorAll('input[data-c]').forEach(el=>el.oninput=()=>{S.cfg[el.dataset.c]=el.value;hsave()});
-  $app.querySelectorAll('input[data-d]').forEach(el=>el.oninput=()=>{S.d[+el.dataset.d]=el.value;hsave()});
+    S.sel=el.checked?MEMBERS.filter(x=>x===m||S.sel.includes(x)):S.sel.filter(x=>x!==m);hsave();renderHost()});
+  $app.querySelectorAll('select[data-a]').forEach(el=>el.onchange=()=>{S.ans[el.dataset.a]=el.value;hsave();renderHost()});
   $app.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=async()=>{const f=el.files[0];if(!f)return;
-    try{const u=await shrink(f);const box=el.dataset.ik==='c'?(S.imgC=S.imgC||{}):(S.imgD=S.imgD||{});box[el.dataset.key]=u;hsave();renderHost()}catch(e){alert('画像を読み込めませんでした')}});
-  if(b('auto'))b('auto').onclick=()=>{const used=new Set([...S.sel.map(m=>(S.cfg[m]||'').trim()),...S.d.map(x=>x.trim())].filter(Boolean));
-    const pool=shuffle(CHARS.filter(c=>!used.has(c)));S.d=S.d.map(x=>x.trim()||pool.shift()||'');hsave();renderHost()};
+    try{S.img[el.dataset.ik]=await shrink(f);hsave();renderHost()}catch(e){el.closest('.slot').querySelector('span').textContent+='（読込失敗）'}});
   if(b('start'))b('start').onclick=()=>{
     const err=[];
-    if(S.sel.length!==NQ)err.push(`出題する人を${NQ}人選んでください（今${S.sel.length}人）`);
-    const cor=S.sel.map(m=>(S.cfg[m]||'').trim()),ds=S.d.map(x=>x.trim());
-    S.sel.forEach((m,i)=>{if(!cor[i])err.push(`${m}：正解キャラが空欄です`)});
-    if(ds.some(x=>!x))err.push('ハズレに空欄があります');
-    const all=[...cor,...ds].filter(Boolean);if(new Set(all).size!==all.length)err.push('15個の中に同じキャラが重複しています');
+    if(!S.sel.length)err.push('出題するメンバーがいません');
+    S.sel.forEach(m=>{if(!S.ans[m])err.push(`${m}：正解キャラが未設定です`)});
+    const used=S.sel.map(m=>S.ans[m]).filter(Boolean);if(new Set(used).size!==used.length)err.push('同じキャラが2人以上に設定されています');
     if(!Object.keys(H.players).length)err.push('参加者がまだいません');
     if(err.length){b('err').innerHTML=err.map(esc).join('<br>');return}
-    const items=shuffle([...cor.map((c,i)=>[c,(S.imgC||{})[S.sel[i]]||null]),...ds.map((c,j)=>[c,(S.imgD||{})[j]||null])]);
-    const pool=items.map(x=>x[0]);
-    H.game={members:S.sel.slice(),pool,img:items.map(x=>x[1]),answer:cor.map(c=>pool.indexOf(c))};
+    H.game={members:S.sel.slice(),pool:CHARS.slice(),img:CHARS.map(c=>S.img[c]||null),answer:S.sel.map(m=>CHARS.indexOf(S.ans[m]))};
     H.round=rid(6);H.subs={};H.k=0;H.deadline=0;go('question');hpubImg()};
   if(b('timer'))b('timer').onclick=()=>{H.deadline=Date.now()+TIMER_SEC*1000;hsave();hpub();renderHost()};
   if(b('close'))b('close').onclick=()=>{H.deadline=0;H.k=0;go('reveal')};
   if(b('next'))b('next').onclick=()=>{H.k++;hsave();hpub();renderHost()};
+  if(b('all'))b('all').onclick=()=>{H.k=H.game.members.length;hsave();hpub();renderHost()};
   if(b('fin'))b('fin').onclick=()=>go('final');
-  if(b('again'))b('again').onclick=()=>{H=newHost(H.players);go('setup')};
-  b('reset').onclick=()=>{if(!confirm('設定と回答をすべて消してやり直しますか？'))return;H=newHost(H.players);go('setup')};
-  b('logout').onclick=()=>{ls.set('opq3_auth',null);location.reload()};
+  if(b('again'))b('again').onclick=()=>{H=newHost(H.players,H.setup);go('setup')};
+  b('reset').onclick=()=>{if(!confirm('設定と回答をすべて消してやり直しますか？（画像も消えます）'))return;H=newHost(H.players);go('setup')};
+  b('logout').onclick=()=>{ls.set('opq4_auth',null);location.reload()};
 }
 
 /* ============ 共通表示 ============ */
-function finalHtml(rows,members,pool,answer,win,me,img){img=img||[];
-  const top=rows[0];
-  return `${top?`<div class="champ"><div>優勝</div><div class="nm">${esc(top.name)}</div><div>${top.c}/${NQ}人正解・${top.t==null?'-':sec(top.t)}</div></div>`:''}
+function finalHtml(rows,members,pool,answer,win,me,img){
+  img=img||[];const N=members.length,top=rows[0];
+  return `${top?`<div class="champ"><div>優勝</div><div class="nm">${esc(top.name)}</div><div>${top.c}/${N}人正解・${top.t==null?'-':sec(top.t)}</div></div>`:''}
   <div class="panel"><h2>ランキング</h2>
     <table><tr><th>順位</th><th>名前</th><th style="text-align:right">正解</th><th style="text-align:right">回答タイム</th></tr>
-    ${rows.map(r=>`<tr class="${r.pid===me?'me':''} ${r.rank===1?'r1':''}"><td class="rk">${r.rank}位</td><td>${esc(r.name)}</td><td class="n">${r.c}/${NQ}</td><td class="n">${r.t==null?'未回答':sec(r.t)}</td></tr>`).join('')}</table>
+    ${rows.map(r=>`<tr class="${r.pid===me?'me':''} ${r.rank===1?'r1':''}"><td class="rk">${r.rank}位</td><td>${esc(r.name)}</td><td class="n">${r.c}/${N}</td><td class="n">${r.t==null?'未回答':sec(r.t)}</td></tr>`).join('')}</table>
     <p class="mut" style="margin-top:8px">同点は回答を送信するまでの時間が短い人が上位</p></div>
   <div class="panel"><h2>誰が当たった？</h2>
     <div class="grid g5">${members.map((m,i)=>`<div class="wanted open"><div class="w">WANTED</div><div class="nm">${esc(m)}</div>${imgTag(img[answer[i]])}<div class="ch">${esc(pool[answer[i]])}</div>
@@ -323,19 +325,20 @@ function finalHtml(rows,members,pool,answer,win,me,img){img=img||[];
 }
 
 /* ============ 参加者 ============ */
-let PS={img:null,pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0,tl:null,tlAt:0},PC,PT;
+let PS={img:null,pid:'',name:'',st:null,round:'',draft:[],act:0,sent:null,start:0,lastJoin:0,tl:null,tlAt:0},PC;
 function playerInit(){
-  const sv=ls.get('opq3_p')||{};
+  const sv=ls.get('opq4_p')||{};
   PS.pid=sv.pid||rid(12);PS.name=sv.name||'';PS.round=sv.round||'';PS.draft=sv.draft||[];PS.sent=sv.sent||null;
   psave();
   PC=connect(c=>{c.subscribe([TOP+'/state',TOP+'/img'],{qos:1});if(PS.name)sendJoin(true)},(t,m)=>{
-    if(t.endsWith('/img')){PS.img=m;if(PS.st&&PS.st.phase==='question'&&!PS.sent&&document.querySelector('[data-pk]'))updatePick();else renderPlayer();return}
+    if(t.endsWith('/img')){PS.img=m;if(picking())updatePick();else renderPlayer();return}
     PS.st=m;onState()});
-  PT=setInterval(tickTimer,250);
+  setInterval(tickTimer,250);
   renderPlayer();
 }
+const picking=()=>PS.st&&PS.st.phase==='question'&&!PS.sent&&!!document.querySelector('[data-pk]');
 const pimgs=()=>PS.img&&PS.st&&PS.img.round===PS.st.round&&Array.isArray(PS.img.img)?PS.img.img:[];
-function psave(){ls.set('opq3_p',{pid:PS.pid,name:PS.name,round:PS.round,draft:PS.draft,sent:PS.sent})}
+function psave(){ls.set('opq4_p',{pid:PS.pid,name:PS.name,round:PS.round,draft:PS.draft,sent:PS.sent})}
 function sendJoin(force){const now=Date.now();if(!force&&now-PS.lastJoin<3000)return;PS.lastJoin=now;
   PC.publish(TOP+'/in',JSON.stringify({type:'join',pid:PS.pid,name:PS.name}),{qos:1})}
 function remain(){return PS.tl==null?null:Math.max(0,PS.tl-(performance.now()-PS.tlAt)/1000)}
@@ -348,12 +351,11 @@ function tickTimer(){
 function onState(){
   const s=PS.st;if(!s)return;
   if(PS.name&&!(s.players||[]).some(p=>p.pid===PS.pid))sendJoin(false);
-  if(s.round!==PS.round){PS.round=s.round;PS.draft=Array(NQ).fill(null);PS.sent=null;PS.act=0;PS.start=0;psave()}
+  if(s.round!==PS.round){PS.round=s.round;PS.draft=Array((s.members||[]).length).fill(null);PS.sent=null;PS.act=0;PS.start=0;psave()}
+  if(s.phase==='question'&&PS.draft.length!==s.members.length){PS.draft=Array(s.members.length).fill(null);psave()}
   if(s.phase==='question'&&!PS.start)PS.start=performance.now();
   if(s.phase==='question'&&s.tl!=null){PS.tl=s.tl;PS.tlAt=performance.now()}else if(s.phase!=='question')PS.tl=null;
-  if(s.phase==='question'&&!PS.sent&&document.querySelector('[data-pk]')){
-    if(!document.getElementById('ptl')&&PS.tl!=null)updatePick();
-    return}
+  if(picking()){if(!document.getElementById('ptl')&&PS.tl!=null)updatePick();return}
   renderPlayer();
 }
 function submit(auto){
@@ -376,19 +378,20 @@ function nameScreen(){
 }
 const timerHtml=()=>{const r=remain();return r==null?'':`<div class="timer ${r<=10?'hurry':''}" id="ptl">終了まで<b>${mmss(Math.ceil(r))}</b></div>`};
 function pickHtml(s){
-  const d=PS.draft,left=d.filter(x=>x==null).length;
-  return timerHtml()+`<div class="bubble">この5人に似てるキャラは誰だ！？<span class="mut">人をタップ → キャラをタップ（同じキャラは1人だけ）</span></div>
-    <div class="panel"><h2>5人</h2><div class="people">${s.members.map((m,i)=>`<button class="pp ${i===PS.act?'act':''}" data-pp="${i}"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${d[i]==null?'empty':''}">${d[i]==null?'未選択':imgTag(pimgs()[d[i]])+esc(s.pool[d[i]])}</span></button>`).join('')}</div></div>
-    <div class="panel"><h2>「${esc(s.members[PS.act])}」に似てるのは？</h2>
-    <div class="pool">${s.pool.map((c,j)=>{const u=d.indexOf(j);return `<button class="pc ${u>=0&&u!==PS.act?'used':''} ${u===PS.act?'ans':''}" data-pk="${j}">${imgTag(pimgs()[j])}${esc(c)}${u>=0?`<small>${esc(s.members[u])}</small>`:''}</button>`}).join('')}</div></div>
+  const d=PS.draft,left=d.filter(x=>x==null).length,im=pimgs();
+  return timerHtml()+`<details class="rd"><summary>ルールを見る</summary>${RULES}</details>
+    <div class="panel"><h2>メンバー（${s.members.length}人）をタップ</h2><div class="people">${s.members.map((m,i)=>`<button class="pp ${i===PS.act?'act':''}" data-pp="${i}"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${d[i]==null?'empty':''}">${d[i]==null?'未選択':imgTag(im[d[i]])+esc(s.pool[d[i]])}</span></button>`).join('')}</div></div>
+    <div class="panel"><h2>「${esc(s.members[PS.act])}」はどのキャラ？</h2>
+    <div class="pool">${s.pool.map((c,j)=>{const u=d.indexOf(j);return `<button class="pc ${u>=0&&u!==PS.act?'used':''} ${u===PS.act?'ans':''}" data-pk="${j}">${imgTag(im[j])}${esc(c)}${u>=0?`<small>${esc(s.members[u])}</small>`:''}</button>`}).join('')}</div></div>
     <div class="sticky"><button class="wide" id="send" ${left?'disabled':''}>${left?`あと${left}人`:'この内容で送信！'}</button></div>`;
 }
-function updatePick(){const y=scrollY;$app.innerHTML=head()+pickHtml(PS.st);bindPick();scrollTo(0,y)}
+function updatePick(){const y=scrollY,op=!!document.querySelector('details.rd[open]');$app.innerHTML=head()+pickHtml(PS.st);if(op)document.querySelector('details.rd').open=true;bindPick();scrollTo(0,y)}
 function bindPick(){
-  $app.querySelectorAll('[data-pp]').forEach(el=>el.onclick=()=>{PS.act=+el.dataset.pp;updatePick()});
+  const N=PS.draft.length;
+  $app.querySelectorAll('[data-pp]').forEach(el=>el.onclick=()=>{PS.act=+el.dataset.pp;updatePick();const pn=document.querySelector('.pool');if(pn)pn.closest('.panel').scrollIntoView({block:'start',behavior:'smooth'})});
   $app.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const j=+el.dataset.pk,d=PS.draft,u=d.indexOf(j);
     if(u===PS.act)d[PS.act]=null;else{if(u>=0)d[u]=null;d[PS.act]=j;
-      const nx=[...Array(NQ).keys()].map(k=>(PS.act+1+k)%NQ).find(k=>d[k]==null);if(nx!=null)PS.act=nx}
+      const nx=[...Array(N).keys()].map(k=>(PS.act+1+k)%N).find(k=>d[k]==null);if(nx!=null)PS.act=nx}
     psave();updatePick()});
   document.getElementById('send').onclick=()=>submit(false);
 }
@@ -399,21 +402,22 @@ function renderPlayer(){
   if(!s||s.phase==='lobby'){
     const joined=s&&(s.players||[]).some(p=>p.pid===PS.pid);
     h+=`<div class="bubble">${joined?'乗船完了！ 出航を待て！':'出題者の準備を待っています…'}</div>
+      <div class="panel"><h2>ルール</h2>${RULES}</div>
       ${s?`<div class="panel"><h2>乗組員 ${(s.players||[]).length}人</h2><div class="chips">${(s.players||[]).map(p=>`<span class="chip ${p.pid===PS.pid?'on':''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
       <div class="foot"><button id="rename">名前を変える</button></div>`;
   }else if(s.phase==='question'&&!PS.sent){$app.innerHTML=h+pickHtml(s);bindPick();return}
   else if(s.phase==='question'){
-    const ok=(s.answered||[]).includes(PS.pid);
+    const ok=(s.answered||[]).includes(PS.pid),im=pimgs();
     h+=timerHtml()+`<div class="banner inv">${ok?'回答を受け付けた！':'送信中…'}（${sec(PS.sent.ms)}）<div class="mut" style="color:inherit;margin-top:4px">答え合わせを待て</div></div>
-      <div class="panel"><h2>あなたの回答</h2><div class="people">${s.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${PS.sent.p[i]<0?'empty':''}">${PS.sent.p[i]<0?'未選択':esc(s.pool[PS.sent.p[i]])}</span></div>`).join('')}</div></div>`;
+      <div class="panel"><h2>あなたの回答</h2><div class="people">${s.members.map((m,i)=>{const x=PS.sent.p[i];return `<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v ${x<0?'empty':''}">${x<0?'未選択':imgTag(im[x])+esc(s.pool[x])}</span></div>`}).join('')}</div></div>`;
   }else if(s.phase==='reveal'||s.phase==='final'){
-    const my=PS.sent||(s.mine&&s.mine[PS.pid])||null,ans=s.answer||[];
+    const my=PS.sent||(s.mine&&s.mine[PS.pid])||null,ans=s.answer||[],im=pimgs(),N=s.members.length;
     if(s.phase==='final'){const me=(s.ranking||[]).find(r=>r.pid===PS.pid);
-      if(me)h+=`<div class="banner inv D" style="font-size:24px">あなたは ${me.rank}位！（${me.c}/${NQ}人正解）</div>`}
+      if(me)h+=`<div class="banner inv D" style="font-size:24px">あなたは ${me.rank}位！（${me.c}/${N}人正解）</div>`}
     else h+=`<div class="bubble">答え合わせだ！<span class="mut">ランキングは最後に発表</span></div>`;
     h+=`<div class="panel"><h2>答え合わせ</h2><div class="people">${s.members.map((m,i)=>{const open=i<ans.length,pi=my?my.p[i]:-1,mine=pi>=0?s.pool[pi]:(my?'未選択':'未回答'),hit=open&&pi===ans[i];
-      return `<div class="pp ${open?(hit?'ok':'ng'):''}"><span>${open?`<span class="stamp">${hit?'○':'×'}</span>`:`<span class="num">${i+1}</span>`}${esc(m)}<span class="sub">あなた：${esc(mine)}</span></span><span class="v">${open?imgTag(pimgs()[ans[i]])+esc(s.pool[ans[i]]):'？'}</span></div>`}).join('')}</div></div>`;
-    if(s.phase==='final')h+=finalHtml(s.ranking||[],s.members,s.pool,ans,s.win||[],PS.pid,pimgs());
+      return `<div class="pp ${open?(hit?'ok':'ng'):''}"><span>${open?`<span class="stamp">${hit?'○':'×'}</span>`:`<span class="num">${i+1}</span>`}${esc(m)}<span class="sub">あなた：${esc(mine)}</span></span><span class="v">${open?imgTag(im[ans[i]])+esc(s.pool[ans[i]]):'？'}</span></div>`}).join('')}</div></div>`;
+    if(s.phase==='final')h+=finalHtml(s.ranking||[],s.members,s.pool,ans,s.win||[],PS.pid,im);
   }
   $app.innerHTML=h;
   const rn=document.getElementById('rename');if(rn)rn.onclick=()=>{PS.name='';psave();renderPlayer()};
@@ -421,7 +425,7 @@ function renderPlayer(){
 
 /* ============ 起動 ============ */
 if(typeof mqtt==='undefined'){$app.innerHTML='<div class="panel">通信ライブラリを読み込めませんでした。ネットワークを確認して再読み込みしてください。</div>'}
-else if(P.has('admin')){ls.get('opq3_auth')===ADMIN_HASH?hostInit():adminLogin()}
+else if(P.has('admin')){ls.get('opq4_auth')===ADMIN_HASH?hostInit():adminLogin()}
 else playerInit();
 }
 </script>
