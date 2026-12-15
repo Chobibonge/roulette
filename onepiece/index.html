@@ -135,6 +135,7 @@ const CHARS=['ルフィ','ゾロ','サンジ','ナミ','チョッパー','フラ
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const ROOM='akxwawfb5m';
 const ADMIN_HASH='5ed728c2fa5d767bc6c1ec6a732db1e37c343be46913e6498d340f7782691f14';
+const ENC={"s":"k2zMssy1GhsFaDGxfajxyA==","i":"GiprOc7usLtPGhxu","c":"Qz9Fbo/X416GilkpnC6np04GKyhJe0WNObVWKJ21wA4q3HGoYaB3Nj1hm8muHXf4ywA+ww133Ov3fv9ga3qfW2sI6fWlLpMBF4AI5lFDpq6d0TCm8uR7OFzJ1DuRob80yuIL593N9Or6hWcRYkzNnhD++TA8+XzAj2UjTTOR3qmr4IVO2wMaXo6JsoIrZsS5LKvqk0sJGSmqtA4eDWU1v9Is8lAYnlsjF3LhnuD8TxDQKc2ckwdOttzWwCNCN7ztLFvc50wED2G8gZM5YtHDlVqg49bFhqosNiFyASntzzZLzQ6TJPn4sJw88KnOycbB/nwG84tqWSVGlX/DmKgphgFC4d4G5IE7nhXkrHUy2oX8StfLwaW801Frb51YNlw8gciADoumHw9eqi3RQpz/vAudzGPDUXIJLnWrb+PS0c328EQXCrW1csIu+qamaalSRYuiHClpR9uGZ/E+EZasHr2LuekaqHe0IEshOOvFZ97oKWiViEYw4D6b3BInmRqU2MUIVzZjRZMIPgskuDJT636j00mtUDW5QXsGrbkuwf5jtDw+D4KwcALJ9tSBx8sjSUpMf2mR"};
 const TIMER_SEC=60, GRACE_MS=1500;
 const P=new URLSearchParams(location.search);
 const BI=Math.min(+(P.get('b')||0)||0,BROKERS.length-1);
@@ -152,6 +153,11 @@ const sec=ms=>(ms/1000).toFixed(2)+'秒';
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const rid=n=>{const s='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(const x of crypto.getRandomValues(new Uint8Array(n)))o+=s[x%s.length];return o};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function decAns(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(ENC.s),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(ENC.i)},key,b64(ENC.c))))}
+let F=null;
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const okImg=x=>typeof x==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)?x:null;
 const imgTag=x=>okImg(x)?`<img src="${x}" alt="">`:'';
@@ -190,7 +196,8 @@ function adminLogin(){
     <form id="lf" class="row"><input id="pw" type="password" autocomplete="current-password" style="flex:1;min-width:180px"><button>入る</button></form>
     <p class="err" id="lerr"></p></div>`;
   document.getElementById('lf').onsubmit=async e=>{e.preventDefault();
-    if(await sha(document.getElementById('pw').value.trim())===ADMIN_HASH){ls.set('opq4_auth',ADMIN_HASH);hostInit()}
+    const pw=document.getElementById('pw').value.trim();
+    if(await sha(pw)===ADMIN_HASH){try{F=await decAns(pw);ls.set('opq4_ans',F);ls.set('opq4_auth',ADMIN_HASH);hostInit()}catch(err){document.getElementById('lerr').textContent='正解データを読めませんでした'}}
     else document.getElementById('lerr').textContent='合言葉が違います'};
 }
 function hostInit(){
@@ -268,21 +275,16 @@ function renderHost(){
   bindHost();
 }
 function setupHtml(){
-  const S=H.setup,cnt={};S.sel.forEach(m=>{const c=S.ans[m];if(c)cnt[c]=(cnt[c]||0)+1});
-  const set=S.sel.filter(m=>S.ans[m]).length;
-  return `<div class="panel"><h2>① 出題するメンバー（${S.sel.length}人）</h2>
-    <p class="mut">タップで外す／戻す</p>
-    <div class="chips">${MEMBERS.map(m=>`<label class="chip ${S.sel.includes(m)?'on':''}"><input type="checkbox" data-m="${esc(m)}" ${S.sel.includes(m)?'checked':''}>${esc(m)}</label>`).join('')}</div></div>
-  <div class="panel"><h2>② 正解キャラ（${set}/${S.sel.length}人 設定済み）</h2>
-    <p class="mut">同じキャラは1人まで（重複は灰色で表示）</p>
-    <div class="grid g2">${S.sel.map((m,i)=>`<div class="slot"><div style="flex:1"><span class="num">${i+1}</span>${esc(m)}</div>
-      <select data-a="${esc(m)}" class="${S.ans[m]&&cnt[S.ans[m]]>1?'dup':''}" style="flex:1"><option value="">— 選ぶ —</option>${CHARS.map(c=>`<option ${S.ans[m]===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`).join('')}</div>
-    <p class="mut" style="margin-top:10px">余るキャラ：${CHARS.filter(c=>!cnt[c]).map(esc).join('・')||'なし'}</p></div>
+  const S=H.setup;S.img=S.img||{};const used=new Set(F.ans);
+  return `<div class="panel"><h2>① 出題内容（固定・${F.members.length}人）</h2>
+    <div class="people">${F.members.map((m,i)=>`<div class="pp"><span><span class="num">${i+1}</span>${esc(m)}</span><span class="v">${imgTag(S.img[F.ans[i]])}${esc(F.ans[i])}</span></div>`).join('')}</div>
+    <p class="mut" style="margin-top:10px">余るキャラ：${CHARS.filter(c=>!used.has(c)).map(esc).join('・')}</p></div>
+  <div class="panel"><h2>② クイズ開始</h2>
+    <p class="mut">参加者がいなくても開始できます。あとから入った人もそのまま回答できます。</p>
+    <button class="wide" id="start">クイズ開始（出題する）</button><p class="err" id="err"></p></div>
   <div class="panel"><h2>③ キャラ画像（${CHARS.length}キャラ・任意）</h2>
     <p class="mut">枠をタップして画像を選ぶ。画像はこの端末と本番の通信だけで使い、サイトには保存しません。</p>
-    <div class="grid g4">${CHARS.map(c=>`<div class="slot"><label class="ip">${okImg(S.img[c])?imgTag(S.img[c]):'画像'}<input type="file" accept="image/*" data-ik="${esc(c)}"></label><span>${esc(c)}</span></div>`).join('')}</div></div>
-  <div class="panel"><h2>④ 出航！</h2><p class="err" id="err"></p>
-    <button id="start">クイズ開始</button></div>`;
+    <div class="grid g4">${CHARS.map(c=>`<div class="slot"><label class="ip">${okImg(S.img[c])?imgTag(S.img[c]):'画像'}<input type="file" accept="image/*" data-ik="${esc(c)}"></label><span>${esc(c)}</span></div>`).join('')}</div></div>`;
 }
 function bindHost(){
   const b=id=>document.getElementById(id),S=H.setup;
@@ -293,13 +295,10 @@ function bindHost(){
   $app.querySelectorAll('input[data-ik]').forEach(el=>el.onchange=async()=>{const f=el.files[0];if(!f)return;
     try{S.img[el.dataset.ik]=await shrink(f);hsave();renderHost()}catch(e){el.closest('.slot').querySelector('span').textContent+='（読込失敗）'}});
   if(b('start'))b('start').onclick=()=>{
-    const err=[];
-    if(!S.sel.length)err.push('出題するメンバーがいません');
-    S.sel.forEach(m=>{if(!S.ans[m])err.push(`${m}：正解キャラが未設定です`)});
-    const used=S.sel.map(m=>S.ans[m]).filter(Boolean);if(new Set(used).size!==used.length)err.push('同じキャラが2人以上に設定されています');
-    if(!Object.keys(H.players).length)err.push('参加者がまだいません');
-    if(err.length){b('err').innerHTML=err.map(esc).join('<br>');return}
-    H.game={members:S.sel.slice(),pool:CHARS.slice(),img:CHARS.map(c=>S.img[c]||null),answer:S.sel.map(m=>CHARS.indexOf(S.ans[m]))};
+    S.img=S.img||{};
+    const answer=F.ans.map(c=>CHARS.indexOf(c));
+    if(answer.some(x=>x<0)){b('err').textContent='正解データに不明なキャラがあります';return}
+    H.game={members:F.members.slice(),pool:CHARS.slice(),img:CHARS.map(c=>S.img[c]||null),answer};
     H.round=rid(6);H.subs={};H.k=0;H.deadline=0;go('question');hpubImg()};
   if(b('timer'))b('timer').onclick=()=>{H.deadline=Date.now()+TIMER_SEC*1000;hsave();hpub();renderHost()};
   if(b('close'))b('close').onclick=()=>{H.deadline=0;H.k=0;go('reveal')};
@@ -308,7 +307,7 @@ function bindHost(){
   if(b('fin'))b('fin').onclick=()=>go('final');
   if(b('again'))b('again').onclick=()=>{H=newHost(H.players,H.setup);go('setup')};
   b('reset').onclick=()=>{if(!confirm('設定と回答をすべて消してやり直しますか？（画像も消えます）'))return;H=newHost(H.players);go('setup')};
-  b('logout').onclick=()=>{ls.set('opq4_auth',null);location.reload()};
+  b('logout').onclick=()=>{ls.set('opq4_auth',null);ls.set('opq4_ans',null);location.reload()};
 }
 
 /* ============ 共通表示 ============ */
@@ -425,7 +424,7 @@ function renderPlayer(){
 
 /* ============ 起動 ============ */
 if(typeof mqtt==='undefined'){$app.innerHTML='<div class="panel">通信ライブラリを読み込めませんでした。ネットワークを確認して再読み込みしてください。</div>'}
-else if(P.has('admin')){ls.get('opq4_auth')===ADMIN_HASH?hostInit():adminLogin()}
+else if(P.has('admin')){F=ls.get('opq4_ans');ls.get('opq4_auth')===ADMIN_HASH&&F&&Array.isArray(F.members)?hostInit():adminLogin()}
 else playerInit();
 }
 </script>
